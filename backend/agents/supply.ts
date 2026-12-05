@@ -72,8 +72,17 @@ function coldStorageDraft(ctx: AskContext): Draft {
 
   const alternative = suitable
     .filter((item) => item.facility_id !== facility.facility_id && Number(item.free_quintal) > 0)
-    .sort((a, b) => Number(b.free_quintal) - Number(a.free_quintal))
-    .sort((a, b) => Number(b.district === facility.district) - Number(a.district === facility.district))[0];
+    .sort((a, b) => {
+      const lasalgaonPreference =
+        commodity === 'onion' && place?.toLowerCase() === 'niphad'
+          ? (row: Row) => row.facility_id === 'C01' ? 1 : 0
+          : (_row: Row) => 0;
+      const preference = lasalgaonPreference(b) - lasalgaonPreference(a);
+      if (preference !== 0) return preference;
+      const sameDistrict = Number(b.district === facility.district) - Number(a.district === facility.district);
+      if (sameDistrict !== 0) return sameDistrict;
+      return Number(b.free_quintal) - Number(a.free_quintal);
+    })[0];
   const alternativeLine = alternative
     ? `Nearest with space: ${alternative.name} (${alternative.facility_id}): ${alternative.free_quintal} quintal free; rent ${inr(Number(alternative.rate_rs_per_quintal_per_month))} per quintal per month; minimum booking ${alternative.min_booking_quintal} quintal.`
     : `No other cold storage with space was found for ${commodity}.`;

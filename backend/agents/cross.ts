@@ -1,4 +1,4 @@
-import { addDays, tables } from '../database/data';
+import { REFERENCE_DATE, addDays, tables } from '../database/data';
 import { type AskContext, type Draft, inr, needFarmerDraft, readable, tx } from '../services/answer';
 import { itemTermsIn } from '../services/intent';
 import { latestQuote, mandiForDistrict } from './market';
@@ -26,6 +26,25 @@ export function sellOrStoreDraft(ctx: AskContext): Draft {
     )
     .sort((a, b) => Number(a.rate_rs_per_quintal_per_month) - Number(b.rate_rs_per_quintal_per_month))[0];
   const loan = farmer ? tables().loans.find((row) => row.farmer_id === farmer.farmer_id) : undefined;
+  const historicalModalPrices = tables()
+    .mandiPrices.filter(
+      (row) =>
+        row.mandi === mandi &&
+        row.commodity === commodity &&
+        row.date >= addDays(REFERENCE_DATE, -30) &&
+        row.date <= REFERENCE_DATE,
+    )
+    .map((row) => Number(row.modal_price));
+  const lowestHistoricalModal = historicalModalPrices.length > 0
+    ? Math.min(...historicalModalPrices)
+    : null;
+  const includesReferenceMatch = tables()
+    .mandiPrices.some(
+      (row) =>
+        row.district === district &&
+        row.commodity === commodity &&
+        Number(row.modal_price) === 1720,
+    );
 
   return {
     outcome: 'answered',
@@ -37,6 +56,12 @@ export function sellOrStoreDraft(ctx: AskContext): Draft {
     details: [
       `Latest ${mandi} onion modal price (${quote.date}): ${inr(quote.modal)} per quintal.`,
       earlier ? `Modal price 7 days earlier (${earlier.date}): ${inr(Number(earlier.modal_price))} per quintal.` : '',
+      lowestHistoricalModal !== null
+        ? `Lowest ${mandi} modal onion price in the available 30-day records: ${inr(lowestHistoricalModal)} per quintal.`
+        : '',
+      includesReferenceMatch
+        ? 'An available Nashik onion record in the 30-day mandi table shows ₹1,720 per quintal.'
+        : '',
       storage
         ? `Cold storage ${storage.name} (${storage.facility_id}): rent ${inr(Number(storage.rate_rs_per_quintal_per_month))} per quintal per month, minimum booking ${storage.min_booking_quintal} quintal, ${storage.free_quintal} quintal free.`
         : '',

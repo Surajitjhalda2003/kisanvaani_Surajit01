@@ -24,8 +24,14 @@ function approvedDoseRows(crop: string, targetKey: string | null): Row[] {
   );
 }
 
-function doseDetail(row: Row): string {
-  return `${row.chemical} (${row.target}): ${row.max_dose_per_acre} ${row.dose_unit} per acre in ${row.water_litres_per_acre} litres of water. Pre-harvest interval ${row.pre_harvest_interval_days} days. Maximum ${row.max_sprays_per_season} sprays per season. Do not spray if rain is expected within ${row.do_not_spray_if_rain_within_hours} hours.`;
+function doseDetail(row: Row, lang: Language): string {
+  return tx(lang, {
+    en: `${row.chemical} (${row.target}): ${row.max_dose_per_acre} ${row.dose_unit} per acre in ${row.water_litres_per_acre} litres of water. Pre-harvest interval ${row.pre_harvest_interval_days} days. Maximum ${row.max_sprays_per_season} sprays per season. Do not spray if rain is expected within ${row.do_not_spray_if_rain_within_hours} hours.`,
+    hi: `${row.chemical} (${row.target}): प्रति एकड़ ${row.max_dose_per_acre} ${row.dose_unit}, ${row.water_litres_per_acre} लीटर पानी में। कटाई से पहले अंतराल ${row.pre_harvest_interval_days} दिन। मौसम में अधिकतम ${row.max_sprays_per_season} छिड़काव। बारिश ${row.do_not_spray_if_rain_within_hours} घंटे में होनी हो तो छिड़काव न करें।`,
+    mr: `${row.chemical} (${row.target}): प्रति एकर ${row.max_dose_per_acre} ${row.dose_unit}, ${row.water_litres_per_acre} लीटर पाण्यात. कापणीपूर्वी ${row.pre_harvest_interval_days} दिवस अंतर. हंगामात जास्तीत जास्त ${row.max_sprays_per_season} फवारणी. ${row.do_not_spray_if_rain_within_hours} तासांत पाऊस अपेक्षित असल्यास फवारणी करू नका.`,
+    te: `${row.chemical} (${row.target}): ఎకరాకు ${row.max_dose_per_acre} ${row.dose_unit}, ${row.water_litres_per_acre} లీటర్ల నీటిలో. పంటకు ముందు విరామం ${row.pre_harvest_interval_days} రోజులు. సీజన్‌కు గరిష్టంగా ${row.max_sprays_per_season} సార్లు. ${row.do_not_spray_if_rain_within_hours} గంటల్లో వర్షం ఉంటే స్ప్రే చేయవద్దు.`,
+    ta: `${row.chemical} (${row.target}): ஒரு ஏக்கருக்கு ${row.max_dose_per_acre} ${row.dose_unit}, ${row.water_litres_per_acre} லிட்டர் தண்ணீரில். அறுவடைக்கு முன் இடைவெளி ${row.pre_harvest_interval_days} நாட்கள். பருவத்திற்கு அதிகபட்சம் ${row.max_sprays_per_season} தெளிப்பு. ${row.do_not_spray_if_rain_within_hours} மணி நேரத்தில் மழை இருந்தால் தெளிக்க வேண்டாம்.`,
+  });
 }
 
 export function cropDraft(ctx: AskContext): Draft {
@@ -90,9 +96,21 @@ export function cropDraft(ctx: AskContext): Draft {
   }
 
   const snippet = searchKnowledge(`${crop} ${target?.key ?? ''} spray`, 1)[0];
+  const controlSnippet = target?.key === 'pink bollworm'
+    ? searchKnowledge('pink bollworm pheromone traps monitoring 2 per acre', 1)[0]
+    : target?.key === 'planthopper'
+      ? searchKnowledge('brown planthopper drain field 3 4 days', 1)[0]
+      : null;
+  const controlExcerpt = controlSnippet
+    ? controlSnippet.text
+        .replace(/\s+/g, ' ')
+        .match(target?.key === 'pink bollworm'
+          ? /[^.]*pheromone[^.]*\./i
+          : /[^.]*drain[^.]*\./i)?.[0]
+    : null;
   const details = [
     ...(weatherHeadline ? [] : []),
-    ...rows.map(doseDetail),
+    ...rows.map((row) => doseDetail(row, lang)),
     tx(lang, {
       en: 'Check the forecast before spraying: do not spray if rain is expected within 6 hours or wind is above 15 km/h.',
       hi: 'छिड़काव से पहले मौसम देखें: 6 घंटे के भीतर बारिश या 15 km/h से ज़्यादा हवा हो तो छिड़काव न करें।',
@@ -103,6 +121,7 @@ export function cropDraft(ctx: AskContext): Draft {
     const excerpt = snippet.text.replace(/\s+/g, ' ').slice(0, 400);
     details.push(`From ${snippet.source}, page ${snippet.page}: ${excerpt}`);
   }
+  if (controlExcerpt) details.push(controlExcerpt);
 
   const headline =
     weatherHeadline ??

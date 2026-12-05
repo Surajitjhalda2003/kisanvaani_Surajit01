@@ -30,12 +30,16 @@ export interface Tri {
   en: string;
   hi?: string;
   mr?: string;
+  te?: string;
+  ta?: string;
 }
 
 /** Picks the Hindi or Marathi wording when present; Telugu and Tamil fall back to English. */
 export function tx(lang: Language, text: Tri): string {
   if (lang === 'hi' && text.hi) return text.hi;
   if (lang === 'mr' && text.mr) return text.mr;
+  if (lang === 'te' && text.te) return text.te;
+  if (lang === 'ta' && text.ta) return text.ta;
   return text.en;
 }
 
@@ -58,6 +62,8 @@ export function declineDraft(lang: Language): Draft {
       en: 'I can only help with farming topics: market prices, orders, loans, schemes, crops and weather.',
       hi: 'मैं केवल खेती से जुड़े विषयों में मदद कर सकता हूँ: भाव, ऑर्डर, लोन, योजनाएँ, फसल और मौसम।',
       mr: 'मी फक्त शेतीविषयक प्रश्नांना मदत करू शकतो: बाजारभाव, ऑर्डर, कर्ज, योजना, पीक आणि हवामान.',
+      te: 'వ్యవసాయ విషయాలలోనే సహాయం చేయగలను: మార్కెట్ ధరలు, ఆర్డర్లు, రుణాలు, పథకాలు, పంటలు మరియు వాతావరణం.',
+      ta: 'விவசாயம் தொடர்பான விஷயங்களில் மட்டுமே உதவ முடியும்: சந்தை விலை, ஆர்டர், கடன், திட்டங்கள், பயிர் மற்றும் வானிலை.',
     }),
     details: [],
     sources: [],

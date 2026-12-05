@@ -1,4 +1,22 @@
 services:
+  database:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kisanvaani
+      POSTGRES_USER: kisanvaani
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kisanvaani_dev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kisanvaani -d kisanvaani"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   app:
     build:
       context: .
@@ -9,3 +27,23 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET before starting}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      DATABASE_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
+      PGVECTOR_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
+      STT_PROVIDER_URL: ${STT_PROVIDER_URL:-}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-whisper-1}
+      TTS_PROVIDER_URL: ${TTS_PROVIDER_URL:-}
+      TTS_API_KEY: ${TTS_API_KEY:-}
+      TTS_MODEL: ${TTS_MODEL:-tts-1}
+      TTS_VOICE: ${TTS_VOICE:-alloy}
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/metrics').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:

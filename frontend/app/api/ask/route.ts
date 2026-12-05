@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { type InputMode, answerQuestion } from '@backend/services/orchestrator';
 import { currentPrincipal } from '@backend/services/session';
 import { SESSION_COOKIE } from '@backend/services/auth';
-import { askGeminiFallback } from '@backend/services/gemini';
+import { askGeminiFallback, isGeminiGeneralQuestionAllowed } from '@backend/services/gemini';
 import type { Draft } from '@backend/services/answer';
 
 export async function POST(request: Request) {
@@ -22,7 +22,8 @@ export async function POST(request: Request) {
     question &&
     inputMode !== 'photo' &&
     answer.domain === 'none' &&
-    answer.outcome === 'declined'
+    answer.outcome === 'declined' &&
+    isGeminiGeneralQuestionAllowed(question)
   ) {
     const fallback = await askGeminiFallback(principal, question);
     if (fallback.text) {

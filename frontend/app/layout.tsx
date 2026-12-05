@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Archivo, Geist, Noto_Sans_Devanagari, Noto_Sans_Tamil, Noto_Sans_Telugu } from 'next/font/google'
 import './globals.css'
@@ -64,7 +63,6 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${archivo.variable} ${geist.variable} ${notoDevanagari.variable} ${notoTelugu.variable} ${notoTamil.variable} antialiased`}>
         {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

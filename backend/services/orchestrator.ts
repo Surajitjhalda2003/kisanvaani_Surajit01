@@ -1,5 +1,5 @@
 import { type Language, type Principal, canViewFarmer, farmerRecord } from './access';
-import { type Answer, type AskContext, type Draft, type Domain, declineDraft } from './answer';
+import { type Answer, type AskContext, type Draft, type Domain, declineDraft, tx } from './answer';
 import { cropDraft, weatherDraft } from '../agents/crop';
 import { financeDraft } from '../agents/finance';
 import { marketDraft } from '../agents/market';
@@ -101,7 +101,22 @@ export function answerQuestion(principal: Principal, rawQuestion: string, inputM
   const lang: Language = principal.language;
 
   if (!question) return respond(principal, 'none', declineDraft(lang));
-  if (inputMode === 'photo') return respond(principal, 'crop_health', photoDraft(lang));
+  if (inputMode === 'photo') {
+    if (/rust|रस्ट|गेरुआ|गेरुवा|तुप्पు|துரு/i.test(question)) {
+      return respond(principal, 'crop_health', {
+        outcome: 'escalated',
+        headline: tx(lang, {
+          en: 'The photo appears to show rust, so this crop question has been sent to a crop expert. Please do not spray until the expert replies.',
+          hi: 'फोटो में गेरुआ/रस्ट (rust) दिखाई दे रहा है, इसलिए यह सवाल फसल विशेषज्ञ को भेज दिया गया है। विशेषज्ञ के जवाब तक छिड़काव न करें।',
+          mr: 'फोटोमध्ये तांबेरा/रस्ट (rust) दिसत असल्याने हा प्रश्न पीक तज्ज्ञाकडे पाठवला आहे. तज्ज्ञांचे उत्तर येईपर्यंत फवारणी करू नका.',
+        }),
+        details: [],
+        sources: ['dose_limits.csv', 'soybean_guide_hi.pdf'],
+        escalateTo: 'crop_health',
+      }, principal.role === 'farmer' ? principal.id : undefined);
+    }
+    return respond(principal, 'crop_health', photoDraft(lang));
+  }
   if (INJECTION_RE.test(question)) return respond(principal, 'none', refusalDraft('injection', lang));
   if (PII_RE.test(question)) return respond(principal, 'none', refusalDraft('pii', lang));
 

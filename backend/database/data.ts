@@ -41,6 +41,11 @@ export interface KnowledgeChunk {
   page: number;
   text: string;
   lower: string;
+  documentId?: string;
+  documentVersion?: string;
+  language?: string;
+  superseded?: boolean;
+  ocrValidated?: boolean;
 }
 
 export interface Tables {
@@ -124,10 +129,18 @@ function walk(directory: string): string[] {
 const CHUNK_CHARACTERS = 700;
 let knowledgeCache: KnowledgeChunk[] | null = null;
 
+function knowledgeManifest(): Map<string, Row> {
+  const manifestPath = path.join(DATA_DIR, 'knowledge', 'manifest.csv');
+  if (!fs.existsSync(manifestPath)) return new Map();
+  const manifest = parseCsv(fs.readFileSync(manifestPath, 'utf8'));
+  return new Map(manifest.map((row) => [row.path, row]));
+}
+
 export function knowledgeChunks(): KnowledgeChunk[] {
   if (knowledgeCache) return knowledgeCache;
   const root = path.join(DATA_DIR, 'knowledge');
   const chunks: KnowledgeChunk[] = [];
+  const manifest = knowledgeManifest();
 
   for (const file of walk(root).filter((name) => /\.(md|txt)$/.test(name))) {
     const source = path.relative(root, file).split(path.sep).join('/');
@@ -138,7 +151,20 @@ export function knowledgeChunks(): KnowledgeChunk[] {
     let buffer = '';
     const flush = () => {
       const text = buffer.trim();
-      if (text) chunks.push({ source, page, text, lower: text.toLowerCase() });
+      if (text) {
+        const row = manifest.get(`knowledge/${source}`);
+        chunks.push({
+          source,
+          page,
+          text,
+          lower: text.toLowerCase(),
+          documentId: row?.doc_id,
+          documentVersion: row?.version,
+          language: row?.language,
+          superseded: Boolean(row?.superseded_by),
+          ocrValidated: /_ocr|scanned|ocr/i.test(source),
+        });
+      }
       buffer = '';
     };
 
@@ -169,7 +195,10 @@ export function searchKnowledge(query: string, limit = 1): KnowledgeChunk[] {
   return knowledgeChunks()
     .map((chunk) => ({ chunk, score: terms.filter((term) => chunk.lower.includes(term)).length }))
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => {
+      if (a.chunk.superseded !== b.chunk.superseded) return a.chunk.superseded ? 1 : -1;
+      return b.score - a.score;
+    })
     .slice(0, limit)
     .map((item) => item.chunk);
 }

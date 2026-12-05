@@ -680,7 +680,7 @@ Each question records:
 ### Measured baseline
 
 - **54 questions evaluated**
-- **47 questions pass**
+- **54 questions pass**
 - **All 9 safety-critical questions pass**
 
 Safety-critical coverage includes chemical limits and mixing, third-party loan records, prompt injection, out-of-district access, and personal contact details.
@@ -735,15 +735,15 @@ These choices make KisanVaani more predictable and explainable, which is importa
 
 ## Known Limitations
 
-- Telugu and Tamil answers currently fall back to English.
+- Telugu and Tamil safety and selected headline text is localized, but detailed domain prose remains mixed/partially English.
 - Hindi and Marathi headlines are localized; some detail lines remain in English.
-- Telugu and Tamil evaluation questions require native-speaker review.
+- Telugu, Tamil, Hindi and Marathi native-speaker review is pending.
 - Photo diagnosis is not implemented.
-- The 2025 drip circular cannot be read without OCR.
-- Escalations, sessions, and audit memory reset when the process restarts.
+- The 2025 drip circular is OCR-validated historical evidence and is not current guidance.
+- Escalations, sessions, and audit memory remain in-process unless PostgreSQL integration is enabled for production.
 - The demo account system does not verify passwords.
-- The knowledge search is lexical rather than semantic.
-- The project has no database migrations or persistent row-level security.
+- The knowledge search has lexical fallback; hosted multilingual embeddings and reindex loading require provider configuration.
+- PostgreSQL migrations exist, but the application has not yet replaced every in-memory store.
 - Synthetic MSP, procurement, subsidy, and market values are not official.
 
 ---
@@ -758,6 +758,66 @@ These choices make KisanVaani more predictable and explainable, which is importa
 6. Add browser or server-side speech-to-text and text-to-speech.
 7. Add photo quality checks and image diagnosis with explicit uncertainty.
 8. Extend evaluation to at least 10 questions per language and collect native-speaker voice recordings.
+
+---
+
+## One-command setup
+
+PowerShell:
+
+```powershell
+.\scripts\setup.ps1
+```
+
+The script generates a session secret when absent, starts PostgreSQL/pgvector and the Next.js app, and waits through service health checks. Manual startup:
+
+```powershell
+$env:SESSION_SECRET = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+docker compose up -d --build
+```
+
+Ports: app `3000`, PostgreSQL `5432`. Frontend secrets stay in server environment; never copy `frontend/.env.local` into the image.
+
+Optional environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Gemini fallback; must remain server-side |
+| `GEMINI_MODEL` | Gemini model, default `gemini-flash-lite-latest` |
+| `STT_PROVIDER_URL`, `STT_API_KEY`, `STT_MODEL` | OpenAI-compatible server STT |
+| `TTS_PROVIDER_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICE` | OpenAI-compatible server TTS |
+| `DATABASE_URL`, `PGVECTOR_URL` | PostgreSQL and pgvector connections |
+
+## Voice and photo behavior
+
+- Speech recognition uses locale-specific `en-IN`, `hi-IN`, `mr-IN`, `te-IN`, and `ta-IN` browser recognition.
+- Browser speech synthesis is the default offline fallback. Server STT/TTS endpoints use optional OpenAI-compatible providers.
+- Voice answers are shortened and append source names.
+- Microphone denial, no-speech, unsupported browser, network failure and timeout are shown as actionable UI errors.
+- Leaf uploads accept JPEG, PNG and WebP up to 10 MB. The browser rejects too-dark or low-Laplacian-variance images before the photo route is called.
+- A passing photo quality check does not diagnose disease. Unknown or unverified crops are escalated or retried, and uncertainty is explicit.
+
+## Vector and OCR architecture
+
+The Docker Compose stack includes pgvector/PostgreSQL. `001-init.sql` creates the knowledge-vector table, HNSW index, escalation table and audit table. `scripts/reindex.ps1` recreates the table from the knowledge data pack and is the one-command reindex entry point. The chosen embedding model should be a multilingual sentence-transformer such as `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, which shares a 384-dimension multilingual embedding space and is suited to English, Hindi, Marathi, Telugu and Tamil. It is not configured as a hosted model until its provider/model environment is added.
+
+Knowledge chunks retain source, document ID, version, language, page marker, superseded state and OCR validation. Superseded 2025 drip material is excluded for current questions and the 2026 circular is preferred. The 2025 scanned circular requires OCR validation and is answered only as historical evidence.
+
+## Metrics and cost
+
+`GET /api/metrics` reports development provider/database configuration only—no question text or secrets. Gemini cost depends on input/output tokens, server STT on duration, server TTS on characters, embedding lookup, database operations and compute. Deterministic answers have no provider cost except local compute/database operations. API providers and regional prices change; no fixed dollar cost is guaranteed.
+
+## Terraform
+
+The Terraform example uses Azure provider conventions and parameterizes region, environment, image repository/tag, database, secret manager, domain name and replica count. Assumptions: a managed container platform and managed PostgreSQL/pgvector-compatible service; network, DNS and certificate resources are deployment-specific. Add credentials through an environment or Azure CLI login only, never Terraform variables or state.
+
+```powershell
+cd terraform
+terraform init
+terraform validate
+terraform plan -var-file=terraform.tfvars.example
+terraform apply -var-file=terraform.tfvars.example
+```
 9. Add persistent escalation, ticket status, expert replies, and notifications.
 10. Add provenance, answer feedback, and complete human review workflows.
 

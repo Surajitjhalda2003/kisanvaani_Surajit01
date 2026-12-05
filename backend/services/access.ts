@@ -20,7 +20,19 @@ const STAFF_ROLES: Record<string, Role> = {
 };
 
 // Sample accounts for the sign-in screen. Replace with real authentication before production use.
-const DEMO_ACCOUNT_IDS = ['F0001', 'F0007', 'F0012', 'F0023', 'S001', 'S005', 'S101', 'S104', 'S900'];
+const DEMO_ACCOUNT_IDS = [
+  'F0001',
+  'F0007',
+  'F0012',
+  'F0023',
+  'F0033',
+  'F0035',
+  'S001',
+  'S005',
+  'S101',
+  'S104',
+  'S900',
+];
 
 export function farmerRecord(farmerId: string): Row | null {
   return tables().farmers.find((row) => row.farmer_id === farmerId) ?? null;

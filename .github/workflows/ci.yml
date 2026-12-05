@@ -21,3 +21,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec vitest run eval.test.ts
+      - run: pnpm build
+      - name: Secret scan
+        run: |
+          if grep -RInE '(AIza[0-9A-Za-z_-]{30,}|GEMINI_API_KEY\s*=.{20,}|AKIA[0-9A-Z]{16})' --exclude-dir=.git --exclude='*.lock' ..; then
+            echo 'Potential secret found'
+            exit 1
+          fi
+      - name: Safety-critical evaluation
+        run: pnpm exec vitest run eval.test.ts 2>&1 | tee ../tests/reports/safety-critical.log
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - run: docker build -f docker/Dockerfile -t kisanvaani:test .
+      - name: Optional Compose smoke
+        run: |
+          if command -v docker compose >/dev/null 2>&1; then
+            SESSION_SECRET=ci_session_secret_change_for_production docker compose up -d --build
+            timeout 120 sh -c 'until curl -fsS http://127.0.0.1:3000/api/metrics >/dev/null; do sleep 3; done'
+            docker compose down -v
+          fi

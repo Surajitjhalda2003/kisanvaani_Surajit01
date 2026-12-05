@@ -1,0 +1,22 @@
+[page 1]
+Circular 2025/DRIP/07 - Drip and Sprinkler Subsidy
+Date: 15 March 2025 Effective from: 1 April 2025
+Synthetic training document. Not a real government circular.
+
+Subsidy rates
+Small and marginal farmers (up to 5 acres): 45%.
+Other farmers: 35%.
+The unit cost used to calculate subsidy is capped at Rs 55,000 per acre.
+
+Area limit
+Subsidy is given for up to 5 acres per farmer.
+
+Documents
+1. Land record (7/12 extract, patta or khasra).
+2. Aadhaar-linked bank account.
+3. Quotation from an approved drip supplier.
+
+Process
+Apply through the cooperative office. The field officer inspects the field. Subsidy is paid to the bank account after the system is installed and checked.
+
+OCR provenance: text visually extracted from the supplied scanned PDF by Gemini OCR on 2026-12-05.

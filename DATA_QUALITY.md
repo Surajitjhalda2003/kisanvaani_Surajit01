@@ -8,12 +8,12 @@ Findings from the import and checks in `data/scripts/import-data-pack.py` and th
 - Ledger: running balances were checked against amounts. No mismatches were found in the sampled accounts.
 - Orders vs. ledger: the ledger records a debit for DAP order O90001 on 2026-11-26, while the order is still `placed`. The app reports this as-is and asks the farmer to check with the field officer. It does not guess which record is wrong.
 - Stale price: `prices_latest.json` has a record flagged `stale_test`. The app shows a caveat when a price is more than two days old.
-- Dataset prices differ from the reference answer for one question (see EVALUATION.md, Q047).
+- Q047 now distinguishes the exact 7-day Lasalgaon record (₹2,070) from other 30-day Nashik onion records that include ₹1,720.
 
 ## Documents
 
 - The 2026 drip circular, the KCC loan guide, and the cooperative and pest guides extracted with page markers.
-- The 2025 drip circular is a scanned image with no text layer. It cannot be read without OCR, so the app states that the 2025 circular is superseded and does not quote its rates.
+- The 2025 drip circular was a scanned image with no text layer. It was OCR-rendered and extracted into `knowledge/schemes/drip_subsidy_circular_2025_scanned.txt`. The app clearly marks the circular as superseded and serves its historical 45% / ₹55,000 facts only for historical questions.
 - The Hindi and Marathi PDFs extract as garbled text (encoding loss), so they are not used for answers. The English and structured sources cover the same rules.
 
 ## Feeds
@@ -25,3 +25,18 @@ Findings from the import and checks in `data/scripts/import-data-pack.py` and th
 
 - Whether the MSP and procurement values match any official schedule. They are training values.
 - Whether district-to-mandi mappings are complete for every commodity.
+
+## OCR, embeddings and vector search
+
+- The 2025 drip circular has been OCR-extracted and tagged as OCR validated, superseded and historical. The text is not used for current eligibility or subsidy amounts.
+- The 2026 drip circular is the precedence source for current subsidy questions.
+- Knowledge chunks preserve source file, document ID, version, language, page marker and superseded state in search metadata.
+- `pgvector/pgvector:pg16` is provided for Docker persistence and HNSW indexing. The no-provider fallback remains lexical and source-grounded.
+- Recommended multilingual embedding model: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions) because it supports cross-language semantic matching across English, Hindi, Marathi, Telugu and Tamil. A hosted/regional model may replace it only with server-only configuration.
+
+## Photo datasets and limitations
+
+- No public PlantVillage or PlantDoc model/dataset is bundled; no claim is made that a photo was classified from one.
+- Browser quality gating checks file type/size, brightness and Laplacian variance. It does not prove leaf identity or diagnose disease.
+- A passed image receives no confident diagnosis. Rust-like context is routed to an expert.
+- Public image datasets and trained weights must be separately documented with license, provenance and model confidence before integration.

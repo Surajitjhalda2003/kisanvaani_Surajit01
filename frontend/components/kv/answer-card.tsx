@@ -55,7 +55,12 @@ export function AnswerCard({ question, answer }: { question: string; answer: Ans
         variant="ghost"
         size="sm"
         className="self-start"
-        onClick={() => speak(`${answer.headline} ${answer.details.join(' ')}`, locale)}
+        onClick={() => {
+          const firstDetails = answer.details.slice(0, 2).join(' ');
+          const sources = answer.sources.length ? `Sources: ${answer.sources.join(', ')}.` : '';
+          const voiceText = [answer.headline, firstDetails, sources].filter(Boolean).join(' ').slice(0, 700);
+          speak(voiceText, locale);
+        }}
       >
         Listen
       </Button>

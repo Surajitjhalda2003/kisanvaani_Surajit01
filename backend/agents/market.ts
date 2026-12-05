@@ -91,8 +91,20 @@ function procurementDraft(commodity: string, ctx: AskContext): Draft {
       mr: `${name.mr} सहकारी खरेदी दर (${row.season}): ${inr(rate)} प्रति क्विंटल.`,
     }),
     details: [
-      `MSP reference: ${inr(msp)} per quintal.`,
-      'Synthetic training values, not official MSP.',
+      tx(ctx.lang, {
+        en: `MSP reference: ${inr(msp)} per quintal.`,
+        hi: `एमएसपी संदर्भ: ${inr(msp)} प्रति क्विंटल।`,
+        mr: `MSP संदर्भ: ${inr(msp)} प्रति क्विंटल.`,
+        te: `MSP సూచన: ${inr(msp)} प्रति క్వింటల్.`,
+        ta: `MSP குறிப்பீடு: ஒரு குவிண்டலுக்கு ${inr(msp)}.`,
+      }),
+      tx(ctx.lang, {
+        en: 'Synthetic training values, not official MSP.',
+        hi: 'यह सिंथेटिक प्रशिक्षण मूल्य है, आधिकारिक एमएसपी नहीं।',
+        mr: 'ही सिंथेटिक प्रशिक्षण मूल्ये आहेत, अधिकृत MSP नाहीत.',
+        te: 'ఇవి సింథటిక్ శిక్షణ విలువలు; అధికారిక MSP కాదు.',
+        ta: 'இவை செயற்கை பயிற்சி மதிப்புகள்; அதிகாரப்பூர்வ MSP அல்ல.',
+      }),
     ],
     sources: ['msp_procurement.csv'],
   };
@@ -143,7 +155,15 @@ export function marketDraft(ctx: AskContext): Draft {
 
   const name = COMMODITY_NAMES[commodity];
   const stale = daysBetween(quote.date, REFERENCE_DATE) > 2;
-  const details = [`Range: ${inr(quote.min)} to ${inr(quote.max)} per quintal. Source: ${quote.source}.`];
+  const details = [
+    tx(lang, {
+      en: `Range: ${inr(quote.min)} to ${inr(quote.max)} per quintal. Source: ${quote.source}.`,
+      hi: `भाव सीमा: ${inr(quote.min)} से ${inr(quote.max)} प्रति क्विंटल। स्रोत: ${quote.source}।`,
+      mr: `भाव मर्यादा: ${inr(quote.min)} ते ${inr(quote.max)} प्रति क्विंटल. स्रोत: ${quote.source}.`,
+      te: `ధర పరిధి: క్వింటలకు ${inr(quote.min)} నుండి ${inr(quote.max)} వరకు. మూలం: ${quote.source}.`,
+      ta: `விலை வரம்பு: ஒரு குவிண்டலுக்கு ${inr(quote.min)} முதல் ${inr(quote.max)} வரை. ஆதாரம்: ${quote.source}.`,
+    }),
+  ];
   if (stale) {
     details.push(
       tx(lang, {
@@ -160,6 +180,8 @@ export function marketDraft(ctx: AskContext): Draft {
       en: `${mandi} mandi, ${name.en}: modal price ${inr(quote.modal)} per quintal on ${quote.date}.`,
       hi: `${mandi} मंडी, ${name.hi}: औसत भाव ${inr(quote.modal)} प्रति क्विंटल, तारीख ${quote.date}।`,
       mr: `${mandi} बाजार, ${name.mr}: सरासरी भाव ${inr(quote.modal)} प्रति क्विंटल, दिनांक ${quote.date}.`,
+      te: `${mandi} మార్కెట్, ${name.te}: సగటు ధర క్వింటల్‌కు ${inr(quote.modal)}, తేదీ ${quote.date}.`,
+      ta: `${mandi} சந்தை, ${name.ta}: சராசரி விலை ஒரு குவிண்டலுக்கு ${inr(quote.modal)}, தேதி ${quote.date}.`,
     }),
     details,
     sources: [quote.source],

@@ -1,0 +1,8 @@
+region           = "centralindia"
+environment      = "dev"
+image_repository = "ghcr.example.com/kisanvaani/app"
+image_tag        = "latest"
+database         = "kisanvaani"
+secret_manager   = "key-vault"
+domain_name      = "kisanvaani.example.com"
+replica_count    = 2

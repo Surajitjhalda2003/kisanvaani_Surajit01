@@ -8,7 +8,15 @@ export const SESSION_MAX_AGE_SECONDS = SESSION_MS / 1000;
 // route handlers and pages separately). Sessions stop working after a restart.
 const globalForSecret = globalThis as typeof globalThis & { kisanvaaniSessionSecret?: string };
 globalForSecret.kisanvaaniSessionSecret ??= randomBytes(32).toString('hex');
-const secret = process.env.SESSION_SECRET ?? globalForSecret.kisanvaaniSessionSecret;
+const configuredSecret = process.env.SESSION_SECRET?.trim();
+if (
+  process.env.NODE_ENV === 'production' &&
+  process.env.NEXT_PHASE !== 'phase-production-build' &&
+  (!configuredSecret || configuredSecret.length < 32)
+) {
+  throw new Error('SESSION_SECRET must be set to at least 32 characters in production.');
+}
+const secret = configuredSecret || globalForSecret.kisanvaaniSessionSecret;
 
 function sign(payload: string): string {
   return createHmac('sha256', secret).update(payload).digest('base64url');

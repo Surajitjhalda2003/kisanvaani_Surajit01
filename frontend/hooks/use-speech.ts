@@ -21,7 +21,7 @@ interface RecognitionLike {
   continuous: boolean;
   onresult: ((event: RecognitionEvent) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
 }
@@ -40,8 +40,15 @@ function recognitionConstructor(): RecognitionConstructor | null {
 export function useSpeechRecognition(locale: string, onTranscript: (text: string) => void) {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<RecognitionLike | null>(null);
   const transcriptRef = useRef(onTranscript);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimeoutNow = useCallback(() => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = null;
+  }, []);
 
   useEffect(() => {
     transcriptRef.current = onTranscript;
@@ -49,33 +56,66 @@ export function useSpeechRecognition(locale: string, onTranscript: (text: string
 
   useEffect(() => {
     setSupported(recognitionConstructor() !== null);
-    return () => recognitionRef.current?.stop();
-  }, []);
+    return () => {
+      clearTimeoutNow();
+      recognitionRef.current?.stop();
+    };
+  }, [clearTimeoutNow]);
 
   const start = useCallback(() => {
     const Recognition = recognitionConstructor();
     if (!Recognition) return;
+    setError(null);
     const recognition = new Recognition();
     recognition.lang = locale;
     recognition.interimResults = false;
     recognition.continuous = false;
     recognition.onresult = (event) => {
+      clearTimeoutNow();
       const transcript = event.results[0]?.[0]?.transcript?.trim();
       if (transcript) transcriptRef.current(transcript);
     };
-    recognition.onend = () => setListening(false);
-    recognition.onerror = () => setListening(false);
+    recognition.onend = () => {
+      clearTimeoutNow();
+      setListening(false);
+    };
+    recognition.onerror = (event) => {
+      clearTimeoutNow();
+      const errorEvent = event as { error?: string };
+      const message =
+        errorEvent.error === 'not-allowed' || errorEvent.error === 'service-not-allowed'
+          ? 'Microphone permission was denied. Allow microphone access and try again.'
+          : errorEvent.error === 'no-speech'
+            ? 'No speech was detected. Try again closer to the microphone.'
+            : errorEvent.error === 'network'
+              ? 'Speech recognition network failed. Type the question or try again.'
+              : 'Speech recognition timed out or was unavailable. Please try again.';
+      setError(message);
+      setListening(false);
+    };
     recognitionRef.current = recognition;
     setListening(true);
-    recognition.start();
-  }, [locale]);
+    timeoutRef.current = setTimeout(() => {
+      recognition.stop();
+      setListening(false);
+      setError('Speech recognition timed out. Please try again or type the question.');
+    }, 15_000);
+    try {
+      recognition.start();
+    } catch {
+      clearTimeoutNow();
+      setListening(false);
+      setError('Microphone could not be started. Check permission and try again.');
+    }
+  }, [clearTimeoutNow, locale]);
 
   const stop = useCallback(() => {
+    clearTimeoutNow();
     recognitionRef.current?.stop();
     setListening(false);
-  }, []);
+  }, [clearTimeoutNow]);
 
-  return { supported, listening, start, stop };
+  return { supported, listening, error, start, stop };
 }
 
 export function speak(text: string, locale: string): boolean {

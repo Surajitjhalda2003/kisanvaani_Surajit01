@@ -2,15 +2,15 @@ import { tables } from '../database/data';
 import type { Domain, EscalationDomain, Tri } from './answer';
 
 export const COMMODITY_NAMES: Record<string, Tri> = {
-  soybean: { en: 'soybean', hi: 'सोयाबीन', mr: 'सोयाबीन' },
-  onion: { en: 'onion', hi: 'कांदा/प्याज', mr: 'कांदा' },
-  cotton: { en: 'cotton', hi: 'कपास', mr: 'कापूस' },
-  paddy: { en: 'paddy', hi: 'धान', mr: 'भात' },
-  wheat: { en: 'wheat', hi: 'गेहूं', mr: 'गहू' },
-  groundnut: { en: 'groundnut', hi: 'मूंगफली', mr: 'भुईमूग' },
-  turmeric: { en: 'turmeric', hi: 'हल्दी', mr: 'हळद' },
-  chilli: { en: 'chilli', hi: 'मिर्च', mr: 'मिरची' },
-  gram: { en: 'gram', hi: 'चना', mr: 'हरभरा' },
+  soybean: { en: 'soybean', hi: 'सोयाबीन', mr: 'सोयाबीन', te: 'సోయాబీన్లు', ta: 'சோயாபீன்' },
+  onion: { en: 'onion', hi: 'कांदा/प्याज', mr: 'कांदा', te: 'ఉల్లిపాయ', ta: 'வெங்காயம்' },
+  cotton: { en: 'cotton', hi: 'कपास', mr: 'कापूस', te: 'పత్తి', ta: 'பருத்தி' },
+  paddy: { en: 'paddy', hi: 'धान', mr: 'भात', te: 'వరి', ta: 'நெல்' },
+  wheat: { en: 'wheat', hi: 'गेहूं', mr: 'गहू', te: 'గోధుమ', ta: 'கோதுமை' },
+  groundnut: { en: 'groundnut', hi: 'मूंगफली', mr: 'भुईमूग', te: 'వేరుశనగ', ta: 'நிலக்கடலை' },
+  turmeric: { en: 'turmeric', hi: 'हल्दी', mr: 'हळद', te: 'పసుపు', ta: 'மஞ்சள்' },
+  chilli: { en: 'chilli', hi: 'मिर्च', mr: 'मिरची', te: 'మిరపకాయ', ta: 'மிளகாய்' },
+  gram: { en: 'gram', hi: 'चना', mr: 'हरभरा', te: 'శనగ', ta: 'கடலை' },
 };
 
 const COMMODITY_RULES: Array<[string, RegExp]> = [
@@ -108,7 +108,7 @@ const CROP_RE = /बीमारी|रोग|पत्ती|पत्तिय
 const SCHEME_RE = /सब्सिडी|सबसिडी|अनुदान|subsid|ड्रिप|ठिबक|drip|sprinkler|स्प्रिंकलर|सिंचाई|योजना|scheme|circular|परिपत्र|సబ్సిడీ|డ్రిప్|దరఖాస్తు|மானியம்/i;
 const SUPPLY_RE = /ऑर्डर|आर्डर|order|डिपो|depot|स्टॉक|stock|urea|यूरिया|\bdap\b|डीएपी|बियाण|बीज|seed|deliver|dispatch|शीतगृह|कोल्ड|cold|storage|गोदाम|ठेव|जागा|\bbook|बुक|quintal|क्विंटल|space|आया|आएगा|आ जाएगा|कब तक|ఆర్డర్|ஆர்டர்|ఫెరోమోన్|pheromone|फेरोमोन|ఉందా|இருக்கா|उपलब्ध|available|निफाड|शीत|कुठपर्यंत|ट्रैप|trap/i;
 const FINANCE_RE = /लोन|लोण|कर्ज|loan|किस्त|\bemi\b|बाकी|overdue|ओवरड्यू|खाता|खाते|balance|ledger|पैसा|पैसे|kcc|केसीसी|interest|ब्याज|बीमा|विम|insurance|claim|क्लेम|दावा|दाव्या|रुण|ఋణం|రుణం|கடன்|లోన్|காப்பீ|waive|waiver|माफ|reschedul|रीशेड्यूल|साहूकार|सोसाइटी|कट गए|कटे|deduct/i;
-const MARKET_RE = /भाव|दर(?!ख)|मंडी|मंडि|बाज़ार|बाजार|price|\brate\b|bhav|mandi|market|\bsell\b|विकू|विक्री|बेच|\bsale\b|ధర|విలువ|మార్కెట్|விலை|சந்தை|procure|procurement|खरीद|खरेदी|कोऑप/i;
+const MARKET_RE = /भाव|दर(?!ख)|मंडी|मंडि|बाज़ार|बाजार|price|\brate\b|bhav|mandi|market|\bsell\b|विकू|विक्री|बेच|\bsale\b|msp|ధర|విలువ|మార్కెట్|விலை|சந்தை|procure|procurement|खरीद|खरेदी|कोऑप/i;
 const WEATHER_RE = /बारिश|बरसात|बरसेगी|पाऊस|पाउस|\brain|मौसम|weather|हवा|वारा|వర్షం|மழை|\bwind\b/i;
 
 const DOMAIN_RULES: Array<[EscalationDomain, RegExp]> = [

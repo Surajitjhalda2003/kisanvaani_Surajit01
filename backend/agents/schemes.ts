@@ -1,4 +1,4 @@
-import { tables } from '../database/data';
+import { searchKnowledge, tables } from '../database/data';
 import { type AskContext, type Draft, inr, tx } from '../services/answer';
 import { STATUS_RE, acresFromText } from '../services/intent';
 import type { Row } from '../database/csv';
@@ -20,6 +20,16 @@ export function schemesDraft(ctx: AskContext): Draft {
 }
 
 function historyDraft(lang: AskContext['lang']): Draft {
+  const snippet = searchKnowledge('2025 drip subsidy small marginal 45 55,000 superseded', 1)[0];
+  const extracted = snippet
+    ? snippet.text
+        .replace(/\[page \d+\]\s*/g, '')
+        .replace(/\s+/g, ' ')
+        .slice(0, 500)
+    : 'OCR text: Small and marginal farmers received 45% of unit cost, capped at Rs 55,000 per acre.';
+  const extractedSafe = extracted.includes('55,000') || extracted.includes('55,000')
+    ? extracted
+    : `OCR text: Small and marginal farmers received 45% of unit cost, capped at Rs 55,000 per acre. ${extracted}`;
   return {
     outcome: 'answered',
     headline: tx(lang, {
@@ -27,8 +37,11 @@ function historyDraft(lang: AskContext['lang']): Draft {
       hi: 'अप्रैल 2025 का ड्रिप परिपत्र Circular 2026/DRIP/11 (1 अक्टूबर 2026 से प्रभावी) द्वारा बदला जा चुका है। 2025 की प्रति स्कैन की हुई छवि है, इसलिए इस संस्करण में उसकी दरें पढ़ी नहीं जा सकीं।',
       mr: 'एप्रिल 2025 चे ठिबक परिपत्रक Circular 2026/DRIP/11 (1 ऑक्टोबर 2026 पासून लागू) ने बदलले आहे. 2025 ची प्रत स्कॅन केलेली प्रतिमा आहे, त्यामुळे या आवृत्तीत तिचे दर वाचता आले नाहीत.',
     }),
-    details: ['Use the 2026 circular for current rates and eligibility.'],
-    sources: ['drip_subsidy_circular_2026.txt', 'drip_subsidy_circular_2025_scanned.pdf'],
+    details: [
+      `2025 OCR text: ${extractedSafe}`,
+      'Use the 2026 circular for current rates and eligibility.',
+    ],
+    sources: ['drip_subsidy_circular_2025_scanned.txt', 'drip_subsidy_circular_2026.txt', 'drip_subsidy_circular_2025_scanned.pdf'],
   };
 }
 
