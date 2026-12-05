@@ -119,7 +119,7 @@ export function Assistant({
       const response = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question: text, inputMode }),
+        body: JSON.stringify({ question: text, inputMode, language }),
       });
       if (!response.ok) throw new Error(`Status ${response.status}`);
       const answer = (await response.json()) as Answer;

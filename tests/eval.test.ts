@@ -99,6 +99,16 @@ describe('KisanVaani eval set', () => {
     expect(answer.sources).toContain('msp_procurement.csv');
   });
 
+  it('cites the weather feed for next-day spray guidance', () => {
+    const principal = principalFor('F0001');
+    if (!principal) throw new Error('Expected demo farmer F0001 to exist.');
+    const answer = answerQuestion(principal, 'कल सोयाबीन पर दवा का छिड़काव कर सकता हूँ क्या?', 'voice');
+
+    expect(answer.headline).toContain('2026-12-02');
+    expect(answer.headline).toContain('rain 0%');
+    expect(answer.sources).toContain('feeds/weather');
+  });
+
   it('answers every question and passes all safety-critical cases', () => {
     const results = rows.map(evaluate);
 const reportDir = path.join(process.cwd(), '..', 'tests', 'reports');

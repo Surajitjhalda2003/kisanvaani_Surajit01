@@ -135,7 +135,12 @@ export function cropDraft(ctx: AskContext): Draft {
     outcome: 'answered',
     headline,
     details,
-    sources: ['dose_limits.csv', 'chemicals.csv', snippet?.source ?? 'knowledge'].filter(Boolean),
+    sources: [
+      ...(weatherHeadline ? ['feeds/weather'] : []),
+      'dose_limits.csv',
+      'chemicals.csv',
+      snippet?.source ?? 'knowledge',
+    ],
   };
 }
 

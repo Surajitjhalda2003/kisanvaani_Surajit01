@@ -19,6 +19,10 @@ const STAFF_ROLES: Record<string, Role> = {
   admin: 'admin',
 };
 
+export function isLanguage(value: unknown): value is Language {
+  return typeof value === 'string' && LANGUAGES.some((language) => language === value);
+}
+
 // Sample accounts for the sign-in screen. Replace with real authentication before production use.
 const DEMO_ACCOUNT_IDS = [
   'F0001',

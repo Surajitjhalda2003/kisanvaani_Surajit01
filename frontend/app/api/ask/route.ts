@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isLanguage } from '@backend/services/access';
 import { type InputMode, answerQuestion } from '@backend/services/orchestrator';
 import { currentPrincipal } from '@backend/services/session';
 import { SESSION_COOKIE } from '@backend/services/auth';
@@ -11,12 +12,22 @@ export async function POST(request: Request) {
   const principal = currentPrincipal(store.get(SESSION_COOKIE)?.value);
   if (!principal) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
 
-  const body = (await request.json().catch(() => null)) as { question?: unknown; inputMode?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    question?: unknown;
+    inputMode?: unknown;
+    language?: unknown;
+  } | null;
   const question = typeof body?.question === 'string' ? body.question : '';
   const mode = body?.inputMode;
   const inputMode: InputMode = mode === 'voice' || mode === 'photo' ? mode : 'text';
+  if (body?.language !== undefined && !isLanguage(body.language)) {
+    return NextResponse.json({ error: 'Unsupported language.' }, { status: 400 });
+  }
+  const responsePrincipal = isLanguage(body?.language)
+    ? { ...principal, language: body.language }
+    : principal;
 
-  const answer = answerQuestion(principal, question, inputMode);
+  const answer = answerQuestion(responsePrincipal, question, inputMode);
 
   if (
     question &&
@@ -25,7 +36,7 @@ export async function POST(request: Request) {
     answer.outcome === 'declined' &&
     isGeminiGeneralQuestionAllowed(question)
   ) {
-    const fallback = await askGeminiFallback(principal, question);
+    const fallback = await askGeminiFallback(responsePrincipal, question);
     if (fallback.text) {
       const draft: Draft = {
         outcome: 'caveat',
@@ -39,7 +50,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ...draft,
         domain: 'none',
-        language: principal.language,
+        language: responsePrincipal.language,
       });
     }
 
@@ -47,15 +58,15 @@ export async function POST(request: Request) {
       const draft: Draft = {
         outcome: 'declined',
         headline:
-          principal.language === 'hi'
+          responsePrincipal.language === 'hi'
             ? 'Gemini से अभी जवाब नहीं मिल पाया। कृपया अपना सवाल दोबारा पूछें या किसी फ़ील्ड अधिकारी से बात करें।'
-            : principal.language === 'mr'
+            : responsePrincipal.language === 'mr'
               ? 'Gemini कडून सध्या उत्तर मिळाले नाही. कृपया प्रश्न पुन्हा विचारा किंवा field officer शी बोला.'
               : 'Gemini could not answer right now. Please try again or contact a field officer.',
         details: [],
         sources: [],
       };
-      return NextResponse.json({ ...draft, domain: 'none', language: principal.language });
+      return NextResponse.json({ ...draft, domain: 'none', language: responsePrincipal.language });
     }
   }
 
