@@ -33,6 +33,19 @@ const DEMO_ACCOUNT_IDS = [
   'S104',
   'S900',
 ];
+const DEMO_ACCOUNT_FALLBACK: Record<string, Principal> = {
+  F0001: { role: 'farmer', id: 'F0001', name: 'Ramesh Patel', language: 'hi', district: 'Indore' },
+  F0007: { role: 'farmer', id: 'F0007', name: 'Shivraj Patidar', language: 'hi', district: 'Indore' },
+  F0012: { role: 'farmer', id: 'F0012', name: 'Vaishali Shinde', language: 'mr', district: 'Nashik' },
+  F0023: { role: 'farmer', id: 'F0023', name: 'Venkatesh Rao', language: 'te', district: 'Warangal' },
+  F0033: { role: 'farmer', id: 'F0033', name: 'Senthil Kumar', language: 'ta', district: 'Thanjavur' },
+  F0035: { role: 'farmer', id: 'F0035', name: 'Palanisamy Gounder', language: 'ta', district: 'Thanjavur' },
+  S001: { role: 'field_officer', id: 'S001', name: 'Field Officer Indore', language: 'en', district: 'Indore' },
+  S005: { role: 'field_officer', id: 'S005', name: 'Field Officer Warangal', language: 'en', district: 'Warangal' },
+  S101: { role: 'expert', id: 'S101', name: 'Dr. Anjali Mishra', language: 'en' },
+  S104: { role: 'expert', id: 'S104', name: 'Arvind Rao', language: 'en' },
+  S900: { role: 'admin', id: 'S900', name: 'Platform Admin', language: 'en' },
+};
 
 export function farmerRecord(farmerId: string): Row | null {
   return tables().farmers.find((row) => row.farmer_id === farmerId) ?? null;
@@ -43,6 +56,7 @@ export function staffRecord(staffId: string): Row | null {
 }
 
 export function principalFor(id: string): Principal | null {
+  if (DEMO_ACCOUNT_FALLBACK[id]) return DEMO_ACCOUNT_FALLBACK[id];
   const farmer = farmerRecord(id);
   if (farmer) {
     const preferred = farmer.preferred_language as Language;

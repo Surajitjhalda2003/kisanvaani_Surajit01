@@ -162,9 +162,8 @@
     @apply bg-background text-foreground;
     min-width: 320px;
     background:
-      radial-gradient(58% 48% at 78% 22%, rgba(50, 0, 158, 0.42), transparent 72%),
-      radial-gradient(42% 38% at 12% 92%, rgba(76, 0, 158, 0.22), transparent 72%),
-      #06040f;
+      radial-gradient(70% 55% at 58% 28%, rgba(35, 68, 136, 0.62), transparent 68%),
+      linear-gradient(145deg, #071b4b 0%, #102760 55%, #07184a 100%);
     font-family: var(--font-geist), var(--font-noto-devanagari), var(--font-noto-telugu), var(--font-noto-tamil), ui-sans-serif, system-ui, sans-serif;
   }
 

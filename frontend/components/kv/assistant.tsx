@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type Dispatch, type FormEvent, type SetStateAction, useState } from 'react';
 import type { Language } from '@backend/services/access';
 import type { Answer } from '@backend/services/answer';
 import { Button } from '@/components/ui/button';
@@ -8,23 +8,41 @@ import { SPEECH_LOCALE } from '@/hooks/use-speech';
 import { AnswerCard } from './answer-card';
 import { MicButton } from './mic-button';
 
-interface Exchange {
+export interface Exchange {
   question: string;
   answer: Answer;
 }
 
-const EXAMPLE_QUESTIONS = [
-  'What is the onion price in my mandi today?',
-  'When will my order be delivered?',
-  'When is my next loan installment due?',
-  'Which schemes can I apply for?',
-  'My wheat leaves have yellow spots. What should I do?',
+const EXAMPLES: Record<Language, string[]> = {
+  mr: ['आज माझ्या पिकाचा भाव?', 'माझी ऑर्डर कुठे आहे?', 'माझा पुढचा हप्ता?', 'उद्या फवारणी करू का?'],
+  hi: ['आज मंडी में पिक का भाव क्या है?', 'मेरा ऑर्डर कहां है?', 'मेरी अगली किस्त कब है?', 'क्या कल स्प्रे करना चाहिए?'],
+  en: ['What is the crop price today?', 'Where is my order?', 'When is my next loan installment?', 'Should I spray tomorrow?'],
+  te: ['ఈరోజు నా పంట ధర ఎంత?', 'నా ఆర్డర్ ఎక్కడ ఉంది?', 'నా తదుపరి వాయిదా ఎప్పుడు?', 'రేపు స్ప్రే చేయాలా?'],
+  ta: ['இன்று என் பயிரின் விலை என்ன?', 'எனது ஆர்டர் எங்கே?', 'அடுத்த தவணை எப்போது?', 'நாளை தெளிக்கலாமா?'],
+};
+
+const LANGUAGES: Array<{ id: Language; label: string }> = [
+  { id: 'hi', label: 'हिन्दी' },
+  { id: 'mr', label: 'मराठी' },
+  { id: 'te', label: 'తెలుగు' },
+  { id: 'ta', label: 'தமிழ்' },
+  { id: 'en', label: 'English' },
 ];
 
-export function Assistant({ language }: { language: Language }) {
+export function Assistant({
+  language: initialLanguage,
+  view = 'ask',
+  exchanges,
+  setExchanges,
+}: {
+  language: Language;
+  view?: 'ask' | 'questions';
+  exchanges: Exchange[];
+  setExchanges: Dispatch<SetStateAction<Exchange[]>>;
+}) {
+  const [language, setLanguage] = useState<Language>(initialLanguage === 'en' ? 'mr' : initialLanguage);
   const [question, setQuestion] = useState('');
   const [inputMode, setInputMode] = useState<'text' | 'voice' | 'photo'>('text');
-  const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,22 +134,69 @@ export function Assistant({ language }: { language: Language }) {
   }
 
   return (
-    <section aria-labelledby="assistant-heading" className="grid gap-8 lg:grid-cols-[.72fr_1.28fr]">
-      <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 border-b border-border pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#a27bff]">Advisory terminal</p>
-        <h2 id="assistant-heading" className="text-3xl font-semibold tracking-tight">
-          Ask KisanVaani
-        </h2>
-        <p className="text-pretty text-sm text-muted-foreground">
-          Prices, orders, loans, schemes, crop care and weather. Each answer names the records it used.
-        </p>
-      </div>
+    <section aria-labelledby="assistant-heading" className="pb-10 pt-3">
+      {view === 'questions' ? (
+        <div className="mx-auto max-w-205 pt-4">
+          <h2 id="assistant-heading" className="mb-4 text-xl font-bold">My questions</h2>
+          {exchanges.length === 0 ? (
+            <p className="rounded-xl border border-white/10 bg-[#263b73]/40 px-5 py-8 text-center text-white/70">No questions asked yet.</p>
+          ) : (
+            <ol aria-live="polite" className="flex flex-col gap-4">
+              {exchanges.map((exchange, index) => (
+                <li key={`${index}-${exchange.question}`}>
+                  <AnswerCard question={exchange.question} answer={exchange.answer} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      ) : (
+      <div className="mx-auto flex max-w-205 flex-col items-center">
+        <h2 id="assistant-heading" className="sr-only">Ask KisanVaani</h2>
+        <div className="mb-4 flex w-full flex-wrap justify-center gap-2">
+          {LANGUAGES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setLanguage(item.id)}
+              className={`h-12 min-w-24 rounded-full px-5 text-base font-bold transition-colors ${
+                language === item.id
+                  ? 'bg-[#ffc21c] text-[#1c2a5e]'
+                  : 'border border-[#526899]/50 bg-[#263b73]/80 text-white'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
-      <form onSubmit={ask} className="flex flex-col gap-3">
-        <label htmlFor="question" className="text-sm font-medium">
-          Your question
-        </label>
+        <MicButton
+          locale={SPEECH_LOCALE[language]}
+          variant="hero"
+          label={language === 'mr' ? 'दाबा आणि बोला' : language === 'hi' ? 'दबाएं और बोलें' : 'Press and speak'}
+          onTranscript={(text) => {
+            setQuestion(text);
+            setInputMode('voice');
+          }}
+        />
+
+        <div className="mt-7 flex w-full flex-wrap justify-center gap-2">
+          {EXAMPLES[language].map((example) => (
+            <button
+              key={example}
+              type="button"
+              onClick={() => {
+                setQuestion(example);
+                setInputMode('text');
+              }}
+              className="h-11 rounded-full border border-[#526899]/50 bg-[#263b73]/85 px-5 text-sm font-medium text-[#e5eaff] transition-colors hover:border-[#ffc21c]/70"
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+
+      <form onSubmit={ask} className="mt-6 w-full">
         <textarea
           id="question"
           value={question}
@@ -141,19 +206,13 @@ export function Assistant({ language }: { language: Language }) {
           }}
           rows={3}
           maxLength={1000}
-          placeholder="Type or speak your question"
-          className="w-full resize-y rounded-none border border-input bg-[#0b0820]/70 px-4 py-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          placeholder={language === 'mr' ? 'कृपया तुमचा प्रश्न विचारा...' : 'Type or speak your question'}
+          className="w-full resize-none rounded-xl border border-[#526899]/20 bg-[#263b73]/90 px-4 py-4 text-lg text-white placeholder:text-[#c2cae3] focus-visible:outline-2 focus-visible:outline-[#ffc21c]"
         />
-        <div className="flex flex-wrap items-center gap-3">
-          <MicButton
-            locale={SPEECH_LOCALE[language]}
-            onTranscript={(text) => {
-              setQuestion(text);
-              setInputMode('voice');
-            }}
-          />
-          <label className="min-h-10 cursor-pointer border border-border px-4 py-2 text-sm">
-            Upload leaf photo
+        <div className="mt-3 flex items-center justify-between">
+          <label className="flex h-14.5 cursor-pointer items-center gap-3 rounded-lg border border-[#5b75ad] px-5 text-lg font-bold">
+            <span aria-hidden="true" className="text-xl">▣</span>
+            {language === 'mr' ? 'फोटो' : 'Photo'}
             <input
               className="sr-only"
               type="file"
@@ -164,50 +223,29 @@ export function Assistant({ language }: { language: Language }) {
               }}
             />
           </label>
-          <Button type="submit" disabled={pending || question.trim().length === 0} className="rounded-none bg-[#f4f2ff] text-[#080511] hover:bg-[#b9a6ff]">
-            {pending ? 'Checking records...' : 'Ask'}
+          <Button type="submit" disabled={pending || question.trim().length === 0} className="h-14.5 min-w-37 rounded-lg bg-[#1c3f8f] text-lg font-bold text-white hover:bg-[#315bb0] disabled:opacity-60">
+            {pending ? '...' : language === 'mr' ? 'विचारा' : 'Ask'}
           </Button>
         </div>
       </form>
-
-      {exchanges.length === 0 ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">Try asking</p>
-          <ul className="flex flex-wrap gap-2">
-            {EXAMPLE_QUESTIONS.map((example) => (
-              <li key={example}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuestion(example);
-                    setInputMode('text');
-                  }}
-                  className="min-h-11 rounded-none border border-border px-4 py-2 text-left text-sm transition-colors hover:border-[#a27bff]/60 hover:bg-[#a27bff]/5"
-                >
-                  {example}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
 
+        {exchanges.length > 0 ? (
+          <ol aria-live="polite" className="mt-6 flex w-full flex-col gap-4">
+            {exchanges.map((exchange, index) => (
+              <li key={`${index}-${exchange.question}`}>
+                <AnswerCard question={exchange.question} answer={exchange.answer} />
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
       </div>
-      <div className="min-w-0 border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-      <ol aria-live="polite" className="flex flex-col gap-4">
-        {exchanges.map((exchange, index) => (
-          <li key={`${index}-${exchange.question}`}>
-            <AnswerCard question={exchange.question} answer={exchange.answer} />
-          </li>
-        ))}
-      </ol>
-      </div>
+      )}
     </section>
   );
 }

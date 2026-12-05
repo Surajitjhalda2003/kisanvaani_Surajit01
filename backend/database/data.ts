@@ -1,8 +1,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { type Row, parseCsv } from './csv';
 
-const DATA_DIR = process.env.KISANVAANI_DATA_DIR ?? path.resolve(process.cwd(), '..', 'data');
+function resolveDataDir(): string {
+  const candidates = [
+    process.env.KISANVAANI_DATA_DIR,
+    path.resolve(process.cwd(), 'data'),
+    path.resolve(process.cwd(), '..', 'data'),
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data'),
+  ].filter((candidate): candidate is string => Boolean(candidate));
+
+  return candidates.find((candidate) =>
+    fs.existsSync(path.join(candidate, 'structured', 'farmers.csv'))
+  ) ?? candidates[0];
+}
+
+const DATA_DIR = resolveDataDir();
 
 /** "Today" for the bundled data snapshot. Override with KISANVAANI_REFERENCE_DATE. */
 export const REFERENCE_DATE = process.env.KISANVAANI_REFERENCE_DATE ?? '2026-12-01';

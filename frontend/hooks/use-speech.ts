@@ -27,6 +27,10 @@ interface RecognitionLike {
 }
 
 type RecognitionConstructor = new () => RecognitionLike;
+type MediaRecorderLike = MediaRecorder;
+
+const MAX_RECORDING_BYTES = 10 * 1024 * 1024;
+const MAX_RECORDING_MS = 15_000;
 
 function recognitionConstructor(): RecognitionConstructor | null {
   if (typeof window === 'undefined') return null;
@@ -40,8 +44,14 @@ function recognitionConstructor(): RecognitionConstructor | null {
 export function useSpeechRecognition(locale: string, onTranscript: (text: string) => void) {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<RecognitionLike | null>(null);
+  const recorderRef = useRef<MediaRecorderLike | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const fallbackStartingRef = useRef(false);
+  const browserRecognitionUnavailableRef = useRef(false);
   const transcriptRef = useRef(onTranscript);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -55,16 +65,110 @@ export function useSpeechRecognition(locale: string, onTranscript: (text: string
   }, [onTranscript]);
 
   useEffect(() => {
-    setSupported(recognitionConstructor() !== null);
+    setSupported(
+      recognitionConstructor() !== null ||
+        (Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== 'undefined'),
+    );
     return () => {
       clearTimeoutNow();
       recognitionRef.current?.stop();
+      if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [clearTimeoutNow]);
 
+  const startRecording = useCallback(async () => {
+    fallbackStartingRef.current = true;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        throw new Error('Microphone recording is not supported by this browser.');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunksRef.current.push(event.data);
+      };
+      recorder.onerror = () => {
+        setError('Microphone recording failed. Check permission and try again.');
+        setListening(false);
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      };
+      recorder.onstop = async () => {
+        clearTimeoutNow();
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        setListening(false);
+        const recording = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        chunksRef.current = [];
+        if (!recording.size) {
+          setError('No speech was recorded. Try again closer to the microphone.');
+          return;
+        }
+        if (recording.size > MAX_RECORDING_BYTES) {
+          setError('Recording is too large. Keep voice questions under 15 seconds.');
+          return;
+        }
+
+        setTranscribing(true);
+        setError(null);
+        try {
+          const form = new FormData();
+          const mimeType = recording.type.split(';')[0] || 'audio/webm';
+          const extension = mimeType === 'audio/mp4' ? 'm4a' : mimeType.split('/')[1] || 'webm';
+          form.set('audio', recording, `voice.${extension}`);
+          form.set('language', locale);
+          const response = await fetch('/api/speech/transcribe', { method: 'POST', body: form });
+          const payload = (await response.json()) as { text?: string; error?: string };
+          if (!response.ok) throw new Error(payload.error || 'Transcription service failed.');
+          const transcript = payload.text?.trim();
+          if (!transcript) {
+            setError('No speech was detected. Try again closer to the microphone.');
+            return;
+          }
+          transcriptRef.current(transcript);
+        } catch (transcriptionError) {
+          setError(
+            transcriptionError instanceof Error
+              ? transcriptionError.message
+              : 'Could not transcribe the recording. Please type your question.',
+          );
+        } finally {
+          setTranscribing(false);
+        }
+      };
+
+      recorder.start();
+      setListening(true);
+      fallbackStartingRef.current = false;
+      timeoutRef.current = setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, MAX_RECORDING_MS);
+    } catch (recordingError) {
+      fallbackStartingRef.current = false;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setListening(false);
+      setError(
+        recordingError instanceof DOMException && recordingError.name === 'NotAllowedError'
+          ? 'Microphone permission was denied. Allow microphone access and try again.'
+          : recordingError instanceof Error
+            ? recordingError.message
+            : 'Could not start microphone recording. Please type your question.',
+      );
+    }
+  }, [clearTimeoutNow, locale]);
+
   const start = useCallback(() => {
     const Recognition = recognitionConstructor();
-    if (!Recognition) return;
+    if (!Recognition || browserRecognitionUnavailableRef.current) {
+      setError(null);
+      void startRecording();
+      return;
+    }
     setError(null);
     const recognition = new Recognition();
     recognition.lang = locale;
@@ -76,20 +180,27 @@ export function useSpeechRecognition(locale: string, onTranscript: (text: string
       if (transcript) transcriptRef.current(transcript);
     };
     recognition.onend = () => {
-      clearTimeoutNow();
-      setListening(false);
+      if (!fallbackStartingRef.current && recorderRef.current?.state !== 'recording') {
+        clearTimeoutNow();
+        setListening(false);
+      }
     };
     recognition.onerror = (event) => {
       clearTimeoutNow();
       const errorEvent = event as { error?: string };
+      if (errorEvent.error === 'network') {
+        browserRecognitionUnavailableRef.current = true;
+        recognitionRef.current = null;
+        setError(null);
+        void startRecording();
+        return;
+      }
       const message =
         errorEvent.error === 'not-allowed' || errorEvent.error === 'service-not-allowed'
           ? 'Microphone permission was denied. Allow microphone access and try again.'
           : errorEvent.error === 'no-speech'
             ? 'No speech was detected. Try again closer to the microphone.'
-            : errorEvent.error === 'network'
-              ? 'Speech recognition network failed. Type the question or try again.'
-              : 'Speech recognition timed out or was unavailable. Please try again.';
+            : 'Speech recognition timed out or was unavailable. Please try again.';
       setError(message);
       setListening(false);
     };
@@ -107,15 +218,16 @@ export function useSpeechRecognition(locale: string, onTranscript: (text: string
       setListening(false);
       setError('Microphone could not be started. Check permission and try again.');
     }
-  }, [clearTimeoutNow, locale]);
+  }, [clearTimeoutNow, locale, startRecording]);
 
   const stop = useCallback(() => {
     clearTimeoutNow();
     recognitionRef.current?.stop();
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
     setListening(false);
   }, [clearTimeoutNow]);
 
-  return { supported, listening, error, start, stop };
+  return { supported, listening, transcribing, error, start, stop };
 }
 
 export function speak(text: string, locale: string): boolean {

@@ -74,7 +74,7 @@ KisanVaani addresses this through one role-aware interface that:
 
 - **Multilingual interface:** Supports English, Hindi, Marathi, Telugu, and Tamil input patterns.
 - **Role-specific workspaces:** Different navigation and capabilities for farmer, field officer, expert, and administrator roles.
-- **Text and browser voice input:** Uses the browser speech API when available and records whether an answer came from text or voice mode.
+- **Text and voice input:** Uses browser speech recognition when available, with authenticated server-side transcription through the configured STT provider or Gemini when browser recognition is unavailable or has a network error.
 - **Domain-specialized agents:** Market, supply, finance, schemes, crop, weather, and cross-domain logic is separated for easier maintenance.
 - **Source transparency:** Market answers, safety limits, weather forecasts, and document excerpts identify the record or file used.
 - **Safety-first orchestration:** Prompt injection, PII requests, banned chemicals, restricted chemicals, chemical mixing, overdosing, and loan advice are checked before normal routing.
@@ -790,10 +790,11 @@ Optional environment variables:
 
 ## Voice and photo behavior
 
-- Speech recognition uses locale-specific `en-IN`, `hi-IN`, `mr-IN`, `te-IN`, and `ta-IN` browser recognition.
-- Browser speech synthesis is the default offline fallback. Server STT/TTS endpoints use optional OpenAI-compatible providers.
+- Speech recognition uses locale-specific `en-IN`, `hi-IN`, `mr-IN`, `te-IN`, and `ta-IN` browser recognition when available.
+- If browser recognition fails or is unsupported, the mic records up to 15 seconds and sends the audio to the authenticated server transcription endpoint. A configured STT provider takes priority; otherwise the server uses `GEMINI_API_KEY`. Audio is processed for transcription and is not stored by the app.
+- Browser speech synthesis is the default fallback. Server TTS uses an optional OpenAI-compatible provider.
 - Voice answers are shortened and append source names.
-- Microphone denial, no-speech, unsupported browser, network failure and timeout are shown as actionable UI errors.
+- Microphone denial, no-speech, unsupported recording formats, transcription failures and timeout are shown as actionable UI errors.
 - Leaf uploads accept JPEG, PNG and WebP up to 10 MB. The browser rejects too-dark or low-Laplacian-variance images before the photo route is called.
 - A passing photo quality check does not diagnose disease. Unknown or unverified crops are escalated or retried, and uncertainty is explicit.
 
