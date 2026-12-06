@@ -101,6 +101,10 @@ resource "azurerm_container_app" "api" {
   ingress {
     external_enabled = false
     target_port      = 4000
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
+    }
   }
 
   depends_on = [azurerm_postgresql_flexible_server_database.app]
