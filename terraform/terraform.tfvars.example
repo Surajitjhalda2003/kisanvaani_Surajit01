@@ -6,3 +6,4 @@ database         = "kisanvaani"
 secret_manager   = "key-vault"
 domain_name      = "kisanvaani.example.com"
 replica_count    = 2
+postgres_admin_password = "replace_with_a_strong_database_password"

@@ -29,3 +29,22 @@ This project was built with v0 in a single chat. The chat history holds the full
 - The Hindi, Marathi, Telugu, and Tamil text has not been reviewed by a native speaker.
 - All 54 evaluation cases now pass. `EVALUATION.md` records the engineering fixes and no expected-answer field was modified.
 - The data is synthetic. Prices, MSP values, and subsidy rates are not official figures.
+
+## Additional audit and hardening tasks
+
+- Added `data/scripts/validate-data.py` to validate the 17 structured CSV files, duplicate IDs, foreign references,
+  date/number fields, and fixed-date/latest-feed assumptions.
+- Added explicit safety and privacy Vitest coverage in `tests/safety.test.ts`.
+- Added server-only Gemini photo analysis behind `GEMINI_API_KEY` and a JWT-style session remains demo-only.
+- Added provider-neutral embedding configuration and a pgvector knowledge reindex script.
+- Added `/api/health`, `/api/photo/analyze`, `/api/knowledge/search`, Docker health checks and a one-command
+  Compose startup that does not require an API key.
+- Expanded CI to run evaluation plus safety/privacy tests and data validation.
+- Expanded Terraform to include Log Analytics, Container Apps, PostgreSQL Flexible Server and database resources.
+- Added authentication to the server TTS route, wired photo quality checks to the photo-analysis API, and added S102/S103 demo experts.
+
+## Verification and known mistakes
+
+The first repository-wide LOC command used an incorrect PowerShell array form and was corrected. The data
+audit script initially omitted a non-scalar row conversion and was corrected before validation passed.
+Native-speaker translation review remains unverified and was not represented as complete.

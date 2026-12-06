@@ -24,9 +24,14 @@ services:
     ports:
       - "3000:3000"
     environment:
-      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET before starting}
+      SESSION_SECRET: ${SESSION_SECRET:-change-this-kisanvaani-dev-session-secret-at-least-32-characters}
+      KISANVAANI_REFERENCE_DATE: ${KISANVAANI_REFERENCE_DATE:-2026-12-01}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      GEMINI_VISION_MODEL: ${GEMINI_VISION_MODEL:-gemini-flash-lite-latest}
+      EMBEDDING_PROVIDER_URL: ${EMBEDDING_PROVIDER_URL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
       DATABASE_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
       PGVECTOR_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
       STT_PROVIDER_URL: ${STT_PROVIDER_URL:-}

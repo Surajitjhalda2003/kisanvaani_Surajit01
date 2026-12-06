@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
+import { SESSION_COOKIE } from '@backend/services/auth';
+import { currentPrincipal } from '@backend/services/session';
 
 export async function POST(request: Request) {
+  const { cookies } = await import('next/headers');
+  const store = await cookies();
+  if (!currentPrincipal(store.get(SESSION_COOKIE)?.value)) {
+    return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+  }
+
   const url = process.env.TTS_PROVIDER_URL?.trim();
   const apiKey = process.env.TTS_API_KEY?.trim();
   if (!url || !apiKey) {

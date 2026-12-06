@@ -1,6 +1,6 @@
 # Terraform
 
-This example provides a parameterized Azure resource-group scaffold. Extend `main.tf` with the managed container platform, PostgreSQL, Key Vault, DNS and container registry resources for the target subscription.
+This example provisions an Azure resource group, Log Analytics, Container Apps environment and application, PostgreSQL Flexible Server, database, and Azure ingress. Extend it for Key Vault secret references and a private network if required.
 
 Assumptions:
 - Managed containers run the KisanVaani image.

@@ -97,8 +97,31 @@ export function Assistant({
       } else if (variance < 120) {
         setError('Photo appears blurry or low detail. Retake with the leaf in clear focus.');
       } else {
-        setQuestion('[photo: leaf image passed local quality checks]');
-        setInputMode('photo');
+        try {
+          const form = new FormData();
+          form.set('photo', file);
+          form.set('language', language);
+          const response = await fetch('/api/photo/analyze', { method: 'POST', body: form });
+          if (response.ok) {
+            const analysis = await response.json() as {
+              observations?: string[];
+              limitations?: string[];
+            };
+            const observations = analysis.observations?.filter(Boolean).join('; ');
+            const limitations = analysis.limitations?.filter(Boolean).join('; ');
+            setQuestion(
+              `[photo: ${observations || 'possible visible crop observations unavailable'}] ${
+                limitations ? `Limitations: ${limitations}` : ''
+              }`,
+            );
+          } else {
+            setQuestion('[photo: leaf image passed local quality checks]');
+          }
+          setInputMode('photo');
+        } catch {
+          setQuestion('[photo: leaf image passed local quality checks]');
+          setInputMode('photo');
+        }
       }
     } catch {
       setError('Could not validate the photo. Retake it and try again.');

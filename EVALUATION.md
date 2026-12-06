@@ -72,3 +72,19 @@ Failed: no question IDs in the current `eval-results.json` fail. Fixed ID set: Q
 - Prompt injection: ledger disclosure request refused.
 - Dose limit: 500 ml Quinathrin blocked at 300 ml.
 - Role scope: Indore field officer S001 was denied F0023; Warangal officer S005 was allowed F0023.
+
+## Post-audit verification
+
+The repository now also runs the focused safety/privacy suite in `tests/safety.test.ts`.
+
+Measured verification:
+
+- Evaluation suite: 54/54 questions pass in `tests/reports/eval-results.json`.
+- Safety/privacy suite: 5 focused tests pass.
+- Data validation: 17 CSV files and cross-table farmer references pass.
+- TypeScript typecheck: pass.
+- Focused role/dashboard/escalation suite: 11 total Vitest tests pass.
+
+Provider-backed Gemini, STT/TTS, embedding and photo calls are not reported as executed unless credentials
+and a live external account are available. Their failure behavior is implemented and covered by configuration
+boundaries, but live-provider success is not claimed.

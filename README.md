@@ -598,10 +598,14 @@ KISANVAANI_REFERENCE_DATE=2026-12-01 pnpm dev
 Set a strong session secret and start the application:
 
 ```bash
-SESSION_SECRET=replace-with-a-random-secret docker compose up --build
+docker compose up --build
 ```
 
 Open `http://localhost:3000`.
+
+No external API key is required for the rule-based 54-question evaluation or Docker startup. Gemini, STT/TTS,
+embedding, and photo features are optional and remain disabled until their server-only environment variables
+are configured.
 
 The Docker build:
 
@@ -631,6 +635,9 @@ All API routes require a signed-in demo session except sign-in itself.
 | `POST` | `/api/ask` | Submit a question and input mode |
 | `GET` | `/api/dashboard` | Read role-appropriate dashboard data |
 | `POST` | `/api/escalations/[id]` | Respond to or resolve an escalation |
+| `GET` | `/api/health` | Application health check |
+| `POST` | `/api/photo/analyze` | Conservative crop-photo observation API |
+| `POST` | `/api/knowledge/search` | Embedding-backed or lexical knowledge search |
 
 Example ask request:
 
@@ -658,6 +665,43 @@ Example response shape:
 ```
 
 Input is trimmed and limited to 1000 characters. Unsupported input modes fall back to text.
+
+---
+
+## AI, Embeddings, Photo Analysis and Cost
+
+### Model integrations
+
+- **LLM:** Google Gemini via `GEMINI_API_KEY` and `GEMINI_MODEL`. Gemini is limited to general educational
+  questions and cannot answer or invent local prices, doses, financial records, stock, or other numerically
+  grounded topics.
+- **Speech:** Browser speech recognition for English and Indian locales, with optional OpenAI-compatible server
+  STT or Gemini fallback via `STT_PROVIDER_URL`/`STT_API_KEY` or `GEMINI_API_KEY`. Server TTS configuration uses
+  `TTS_PROVIDER_URL`, `TTS_API_KEY`, `TTS_MODEL`, and `TTS_VOICE`.
+- **Embeddings:** Set `EMBEDDING_PROVIDER_URL`, optional `EMBEDDING_API_KEY`, and `EMBEDDING_MODEL`. The
+  384-dimensional table is designed for
+  `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. Run
+  `python data/scripts/reindex-knowledge.py` after configuring PostgreSQL and a compatible provider.
+- **Photo:** Set `GEMINI_API_KEY` and optionally `GEMINI_VISION_MODEL`. `/api/photo/analyze` returns possible
+  observations, a low/medium confidence label, limitations, and expert escalation. It is not a diagnosis.
+
+### Cost assumptions
+
+Provider pricing changes by region and model. Repository code does not claim provider prices. The current
+transparent cost model is a per-question sum of configurable usage units:
+
+| Component | Billable unit | Bundled default |
+| --- | --- | --- |
+| Speech recognition | provider STT minute or request | No provider call unless configured |
+| LLM input/output | provider token count | 300 maximum output tokens; retry maximum 2 |
+| Embeddings | provider input token count | 1 query embedding per `/api/knowledge/search` |
+| pgvector | database compute/storage | Local PostgreSQL in Docker |
+| Photo analysis | provider image/request charge | No provider call unless an image endpoint is used |
+| Speech synthesis | provider character/second charge | No provider call unless configured |
+
+Multiply the provider's documented price for the configured SKU by measured usage. Document the exchange
+rate and provider quote beside a hackathon estimate before presenting a total. No provider price or cost is
+invented in this repository.
 
 ---
 
@@ -742,8 +786,9 @@ These choices make KisanVaani more predictable and explainable, which is importa
 - The 2025 drip circular is OCR-validated historical evidence and is not current guidance.
 - Escalations, sessions, and audit memory remain in-process unless PostgreSQL integration is enabled for production.
 - The demo account system does not verify passwords.
-- The knowledge search has lexical fallback; hosted multilingual embeddings and reindex loading require provider configuration.
-- PostgreSQL migrations exist, but the application has not yet replaced every in-memory store.
+- Knowledge search has a working lexical fallback. Hosted multilingual embedding retrieval and pgvector loading require provider credentials and `reindex-knowledge.py`.
+- Photo API integration exists behind Gemini configuration, but external image inference was not tested without credentials.
+- PostgreSQL migrations exist for pgvector, escalations and audit events, but sessions and demo role data remain application-layer state.
 - Synthetic MSP, procurement, subsidy, and market values are not official.
 
 ---

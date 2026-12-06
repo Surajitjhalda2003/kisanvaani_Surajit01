@@ -22,7 +22,10 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit
-      - run: pnpm exec vitest run eval.test.ts
+      - run: pnpm exec vitest run eval.test.ts safety.test.ts
+      - name: Validate bundled data
+        working-directory: .
+        run: python3 data/scripts/validate-data.py
       - run: pnpm build
       - name: Secret scan
         run: |

@@ -40,3 +40,23 @@ Findings from the import and checks in `data/scripts/import-data-pack.py` and th
 - Browser quality gating checks file type/size, brightness and Laplacian variance. It does not prove leaf identity or diagnose disease.
 - A passed image receives no confident diagnosis. Rust-like context is routed to an expert.
 - Public image datasets and trained weights must be separately documented with license, provenance and model confidence before integration.
+
+## Executable validation
+
+Run the repository-level check with:
+
+```bash
+python data/scripts/validate-data.py
+```
+
+The check validates:
+
+- Exactly 17 structured CSV files are present.
+- Required IDs are not duplicated in farmer, loan, order, ledger, claim and subsidy tables.
+- Farmer references in loan, order, ledger, claim and subsidy tables resolve to a farmer.
+- Date and numeric fields parse as valid ISO dates and numbers.
+- Latest mandi records do not fall after the fixed reference date.
+- Latest price ranges do not have a minimum greater than their maximum.
+
+This check is part of the CI workflow. Findings that require manual or external verification are not converted
+into pass results; they remain explicitly listed above.

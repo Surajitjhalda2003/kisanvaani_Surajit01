@@ -34,6 +34,8 @@ const DEMO_ACCOUNT_IDS = [
   'S001',
   'S005',
   'S101',
+  'S102',
+  'S103',
   'S104',
   'S900',
 ];
@@ -47,6 +49,8 @@ const DEMO_ACCOUNT_FALLBACK: Record<string, Principal> = {
   S001: { role: 'field_officer', id: 'S001', name: 'Field Officer Indore', language: 'en', district: 'Indore' },
   S005: { role: 'field_officer', id: 'S005', name: 'Field Officer Warangal', language: 'en', district: 'Warangal' },
   S101: { role: 'expert', id: 'S101', name: 'Dr. Anjali Mishra', language: 'en' },
+  S102: { role: 'expert', id: 'S102', name: 'Dr. K. Ramakrishnan', language: 'ta' },
+  S103: { role: 'expert', id: 'S103', name: 'Neha Kulkarni', language: 'hi' },
   S104: { role: 'expert', id: 'S104', name: 'Arvind Rao', language: 'en' },
   S900: { role: 'admin', id: 'S900', name: 'Platform Admin', language: 'en' },
 };
