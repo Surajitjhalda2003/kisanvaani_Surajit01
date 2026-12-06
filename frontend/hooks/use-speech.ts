@@ -1,15 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Language } from '@backend/services/access';
+import { SPEECH_LOCALE } from '@backend/services/speech';
+import type { ApiEnvelope } from '@backend/services/api-response';
 
-export const SPEECH_LOCALE: Record<Language, string> = {
-  en: 'en-IN',
-  hi: 'hi-IN',
-  mr: 'mr-IN',
-  te: 'te-IN',
-  ta: 'ta-IN',
-};
+export { SPEECH_LOCALE };
 
 interface RecognitionEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
@@ -122,9 +117,11 @@ export function useSpeechRecognition(locale: string, onTranscript: (text: string
           form.set('audio', recording, `voice.${extension}`);
           form.set('language', locale);
           const response = await fetch('/api/speech/transcribe', { method: 'POST', body: form });
-          const payload = (await response.json()) as { text?: string; error?: string };
-          if (!response.ok) throw new Error(payload.error || 'Transcription service failed.');
-          const transcript = payload.text?.trim();
+          const payload = await response.json() as ApiEnvelope<{ text?: string }>;
+          if (!response.ok || payload.error) {
+            throw new Error(payload.error?.message || 'Transcription service failed.');
+          }
+          const transcript = payload.data.text?.trim();
           if (!transcript) {
             setError('No speech was detected. Try again closer to the microphone.');
             return;

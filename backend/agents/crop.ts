@@ -1,16 +1,13 @@
-import { REFERENCE_DATE, addDays, tables, weatherOn, type WeatherDay } from '../database/data';
+import { REFERENCE_DATE, addDays, tables, weatherOn } from '../database/data';
 import { type AskContext, type Draft, capitalize, tx } from '../services/answer';
 import { COMMODITY_NAMES, TOMORROW_RE, SPRAY_RE, detectCommodity, detectTarget, type TargetDef } from '../services/intent';
+import { forecastLine } from './weather';
 import { searchKnowledge } from '../database/data';
 import type { Row } from '../database/csv';
 import type { Language } from '../services/access';
 
 const WIND_LIMIT_KMH = 15;
 const RAIN_LIMIT_PERCENT = 50;
-
-function forecastLine(day: WeatherDay): string {
-  return `Forecast for ${day.date}: rain ${day.rain_probability_pct}% chance, wind ${day.wind_kmph} km/h.`;
-}
 
 function targetLabel(target: TargetDef | null, lang: Language): string {
   if (!target) return tx(lang, { en: 'common problems', hi: 'सामान्य समस्याएँ', mr: 'सामान्य समस्या' });
@@ -141,25 +138,5 @@ export function cropDraft(ctx: AskContext): Draft {
       'chemicals.csv',
       snippet?.source ?? 'knowledge',
     ],
-  };
-}
-
-export function weatherDraft(ctx: AskContext): Draft {
-  const district = ctx.farmer?.district ?? ctx.principal.district;
-  if (!district) {
-    return { outcome: 'declined', headline: tx(ctx.lang, { en: 'Which district should I check the weather for?', hi: 'मौसम किस जिले के लिए देखूँ?', mr: 'कोणत्या जिल्ह्यासाठी हवामान पाहू?' }), details: [], sources: [] };
-  }
-  const days = [1, 2, 3]
-    .map((offset) => weatherOn(district, addDays(REFERENCE_DATE, offset)))
-    .filter((day): day is WeatherDay => day !== null);
-  return {
-    outcome: 'answered',
-    headline: tx(ctx.lang, {
-      en: `Weather forecast for ${district}:`,
-      hi: `${district} का मौसम पूर्वानुमान:`,
-      mr: `${district} चा हवामान अंदाज:`,
-    }),
-    details: days.map((day) => `${forecastLine(day)} Temperature ${day.temp_min_c} to ${day.temp_max_c} °C.`),
-    sources: ['feeds/weather'],
   };
 }

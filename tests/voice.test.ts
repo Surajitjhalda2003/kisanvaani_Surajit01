@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { SPEECH_LOCALE, speechSetting, transcriptionPrompt } from '@backend/services/speech';
+
+describe('multilingual speech settings', () => {
+  it('maps all supported languages to valid speech locales and provider language codes', () => {
+    expect(SPEECH_LOCALE).toEqual({
+      en: 'en-IN',
+      hi: 'hi-IN',
+      mr: 'mr-IN',
+      te: 'te-IN',
+      ta: 'ta-IN',
+    });
+    expect(speechSetting('hi-IN')?.whisperCode).toBe('hi');
+    expect(speechSetting('mr-IN')?.whisperCode).toBe('mr');
+    expect(speechSetting('te-IN')?.whisperCode).toBe('te');
+    expect(speechSetting('ta-IN')?.whisperCode).toBe('ta');
+    expect(speechSetting('unknown')).toBeNull();
+  });
+
+  it('asks Hindi transcription providers to preserve Hindi-English code-switching', () => {
+    const prompt = transcriptionPrompt('hi');
+    expect(prompt).toContain('Hindi-English code-switching');
+    expect(prompt).toContain('Do not translate');
+  });
+});

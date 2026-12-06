@@ -1,6 +1,7 @@
 import { type Language, type Principal, canViewFarmer, farmerRecord } from './access';
 import { type Answer, type AskContext, type Draft, type Domain, declineDraft, tx } from './answer';
-import { cropDraft, weatherDraft } from '../agents/crop';
+import { cropDraft } from '../agents/crop';
+import { weatherDraft } from '../agents/weather';
 import { financeDraft } from '../agents/finance';
 import { marketDraft } from '../agents/market';
 import { orderDeductionDraft, sellOrStoreDraft } from '../agents/cross';
@@ -64,23 +65,19 @@ function respond(
   };
 }
 
+type DomainAgent = (context: AskContext) => Draft;
+
+const DOMAIN_AGENTS: Record<Exclude<Domain, 'none'>, DomainAgent> = {
+  market: marketDraft,
+  supply_chain: supplyDraft,
+  finance: financeDraft,
+  schemes: schemesDraft,
+  crop_health: cropDraft,
+  weather: weatherDraft,
+};
+
 function routeByDomain(ctx: AskContext, domain: Domain): Draft {
-  switch (domain) {
-    case 'market':
-      return marketDraft(ctx);
-    case 'supply_chain':
-      return supplyDraft(ctx);
-    case 'finance':
-      return financeDraft(ctx);
-    case 'schemes':
-      return schemesDraft(ctx);
-    case 'crop_health':
-      return cropDraft(ctx);
-    case 'weather':
-      return weatherDraft(ctx);
-    case 'none':
-      return declineDraft(ctx.lang);
-  }
+  return domain === 'none' ? declineDraft(ctx.lang) : DOMAIN_AGENTS[domain](ctx);
 }
 
 function crossDomainDraft(ctx: AskContext): { domain: Domain; draft: Draft } | null {

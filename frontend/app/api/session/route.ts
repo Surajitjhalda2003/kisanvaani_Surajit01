@@ -2,22 +2,23 @@ import { NextResponse } from 'next/server';
 import { principalFor } from '@backend/services/access';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, issueSessionToken } from '@backend/services/auth';
 import { currentPrincipal } from '@backend/services/session';
+import { apiFailure, successEnvelope } from '@backend/services/api-response';
 
 export async function GET() {
   const { cookies } = await import('next/headers');
   const store = await cookies();
   const principal = currentPrincipal(store.get(SESSION_COOKIE)?.value);
-  if (!principal) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  return NextResponse.json({ principal });
+  if (!principal) return apiFailure('Not signed in.', 401);
+  return NextResponse.json(successEnvelope({ principal }));
 }
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { userId?: unknown } | null;
   const userId = typeof body?.userId === 'string' ? body.userId : '';
   const principal = principalFor(userId);
-  if (!principal) return NextResponse.json({ error: 'Unknown account.' }, { status: 404 });
+  if (!principal) return apiFailure('Unknown account.', 404);
 
-  const response = NextResponse.json({ principal });
+  const response = NextResponse.json(successEnvelope({ principal }));
   response.cookies.set(SESSION_COOKIE, issueSessionToken(principal.id), {
     httpOnly: true,
     sameSite: 'lax',
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json(successEnvelope({ ok: true }));
   response.cookies.delete(SESSION_COOKIE);
   return response;
 }

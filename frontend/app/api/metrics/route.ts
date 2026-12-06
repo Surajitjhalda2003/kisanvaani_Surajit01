@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
+import { apiSuccess } from '@backend/services/api-response';
 
 export async function GET() {
-  return NextResponse.json({
+  return apiSuccess({
     environment: process.env.NODE_ENV,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     sttConfigured: Boolean(process.env.STT_PROVIDER_URL?.trim() && process.env.STT_API_KEY?.trim()),

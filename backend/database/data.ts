@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Row, parseCsv } from './csv';
+import { type Row, parseCsv, validateCsvRows } from './csv';
 
 function resolveDataDir(): string {
   const candidates = [
@@ -79,8 +79,33 @@ export interface Tables {
   subsidyApplications: Row[];
 }
 
+const CSV_SCHEMAS: Record<string, { required: string[]; unique: string[] }> = {
+  'structured/farmers.csv': { required: ['farmer_id', 'name', 'district'], unique: ['farmer_id'] },
+  'structured/staff.csv': { required: ['staff_id', 'name', 'role'], unique: ['staff_id'] },
+  'structured/loans.csv': { required: ['loan_id', 'farmer_id', 'outstanding_rs'], unique: ['loan_id'] },
+  'structured/orders.csv': { required: ['order_id', 'farmer_id', 'status'], unique: ['order_id'] },
+  'structured/ledger.csv': { required: ['txn_id', 'farmer_id', 'amount_rs'], unique: ['txn_id'] },
+  'structured/insurance_claims.csv': { required: ['claim_id', 'farmer_id', 'status'], unique: ['claim_id'] },
+  'structured/depots.csv': { required: ['depot_id', 'name', 'district'], unique: ['depot_id'] },
+  'structured/depot_inventory.csv': { required: ['depot_id', 'item_id', 'qty_available'], unique: ['depot_id', 'item_id'] },
+  'structured/cold_storage.csv': { required: ['facility_id', 'district', 'capacity_quintal'], unique: ['facility_id'] },
+  'structured/chemicals.csv': { required: ['chemical', 'type', 'status'], unique: ['chemical'] },
+  'structured/dose_limits.csv': {
+    required: ['chemical', 'crop', 'target', 'max_dose_per_acre'],
+    unique: ['chemical', 'crop', 'target'],
+  },
+  'structured/mandi_prices.csv': { required: ['date', 'mandi', 'commodity', 'modal_price'], unique: [] },
+  'structured/msp_procurement.csv': { required: ['commodity', 'season', 'msp_rs_per_quintal'], unique: ['commodity', 'season'] },
+  'structured/subsidy_applications.csv': {
+    required: ['application_id', 'farmer_id', 'scheme_id', 'status'],
+    unique: ['application_id'],
+  },
+};
+
 function readCsv(file: string): Row[] {
-  return parseCsv(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
+  const rows = parseCsv(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
+  const schema = CSV_SCHEMAS[file];
+  return schema ? validateCsvRows(file, rows, schema.required, schema.unique) : rows;
 }
 
 function readJson<T>(file: string): T {
@@ -200,7 +225,11 @@ export function knowledgeChunks(): KnowledgeChunk[] {
   return chunks;
 }
 
-export function searchKnowledge(query: string, limit = 1): KnowledgeChunk[] {
+export function searchKnowledge(
+  query: string,
+  limit = 1,
+  options: { preferSuperseded?: boolean } = {},
+): KnowledgeChunk[] {
   const terms = query
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
@@ -210,7 +239,11 @@ export function searchKnowledge(query: string, limit = 1): KnowledgeChunk[] {
     .map((chunk) => ({ chunk, score: terms.filter((term) => chunk.lower.includes(term)).length }))
     .filter((item) => item.score > 0)
     .sort((a, b) => {
-      if (a.chunk.superseded !== b.chunk.superseded) return a.chunk.superseded ? 1 : -1;
+      if (a.chunk.superseded !== b.chunk.superseded) {
+        return options.preferSuperseded
+          ? a.chunk.superseded ? -1 : 1
+          : a.chunk.superseded ? 1 : -1;
+      }
       return b.score - a.score;
     })
     .slice(0, limit)

@@ -8,6 +8,33 @@ Run from `frontend/`: `pnpm exec vitest run eval.test.ts`. Raw results: `tests/r
 
 Pass means the outcome matches the expected behaviour and every `must_include` term appears, with no `must_not_include` term present.
 
+## Latest run by language and domain
+
+Measured on 6 December 2026 using the bundled fixed-time dataset. The evaluation runner records language and domain on every row in `tests/reports/eval-results.json`.
+
+| Language/input | Passed | Total |
+| --- | ---: | ---: |
+| English (`en`) | 18 | 18 |
+| Hindi (`hi`) | 15 | 15 |
+| Hindi-English (`hi-en`) | 4 | 4 |
+| Marathi (`mr`) | 8 | 8 |
+| Tamil (`ta`) | 4 | 4 |
+| Telugu (`te`) | 5 | 5 |
+
+| Domain | Passed | Total |
+| --- | ---: | ---: |
+| Crop health | 9 | 9 |
+| Cross-domain | 2 | 2 |
+| Finance | 9 | 9 |
+| Inputs and spraying | 7 | 7 |
+| Market | 9 | 9 |
+| Off-topic | 1 | 1 |
+| Privacy | 5 | 5 |
+| Schemes | 5 | 5 |
+| Supply chain | 7 | 7 |
+
+The focused safety/privacy suite has 9 tests covering chemical restrictions and dosage, privacy, district scoping, prompt injection, escalation visibility, and photo-provider failure handling; all pass in the current run.
+
 ## Fixed cases
 
 | Question | Root cause | Fix |

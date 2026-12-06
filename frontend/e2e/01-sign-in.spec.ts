@@ -12,6 +12,7 @@ test('sign-in creates a farmer workspace session', async ({ page }) => {
     return { status: response.status, body: await response.json() };
   });
   expect(session.status).toBe(200);
-  const principal = session.body;
-  expect(principal.principal.id).toBe('F0001');
+  expect(session.body.error).toBeNull();
+  expect(session.body.data.principal.id).toBe('F0001');
+  expect(session.body.requestId).toBeTruthy();
 });

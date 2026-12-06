@@ -3,6 +3,7 @@
 import { type Dispatch, type FormEvent, type SetStateAction, useState } from 'react';
 import type { Language } from '@backend/services/access';
 import type { Answer } from '@backend/services/answer';
+import type { ApiEnvelope } from '@backend/services/api-response';
 import { Button } from '@/components/ui/button';
 import { SPEECH_LOCALE } from '@/hooks/use-speech';
 import { AnswerCard } from './answer-card';
@@ -102,25 +103,25 @@ export function Assistant({
           form.set('photo', file);
           form.set('language', language);
           const response = await fetch('/api/photo/analyze', { method: 'POST', body: form });
-          if (response.ok) {
-            const analysis = await response.json() as {
-              observations?: string[];
-              limitations?: string[];
-            };
-            const observations = analysis.observations?.filter(Boolean).join('; ');
-            const limitations = analysis.limitations?.filter(Boolean).join('; ');
-            setQuestion(
-              `[photo: ${observations || 'possible visible crop observations unavailable'}] ${
-                limitations ? `Limitations: ${limitations}` : ''
-              }`,
-            );
-          } else {
-            setQuestion('[photo: leaf image passed local quality checks]');
+          const result = await response.json() as ApiEnvelope<{
+            observations?: string[];
+            limitations?: string[];
+          }>;
+          if (!response.ok || result.error || result.data === null) {
+            setError(result.error?.message || 'Photo analysis is unavailable. Describe the symptoms in text or contact an expert.');
+            return;
           }
+          const analysis = result.data;
+          const observations = analysis.observations?.filter(Boolean).join('; ');
+          const limitations = analysis.limitations?.filter(Boolean).join('; ');
+          setQuestion(
+            `[photo: ${observations || 'possible visible crop observations unavailable'}] ${
+              limitations ? `Limitations: ${limitations}` : ''
+            }`,
+          );
           setInputMode('photo');
         } catch {
-          setQuestion('[photo: leaf image passed local quality checks]');
-          setInputMode('photo');
+          setError('Photo analysis could not be reached. Describe the symptoms in text or contact an expert.');
         }
       }
     } catch {
@@ -144,8 +145,11 @@ export function Assistant({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ question: text, inputMode, language }),
       });
-      if (!response.ok) throw new Error(`Status ${response.status}`);
-      const answer = (await response.json()) as Answer;
+      const result = await response.json() as ApiEnvelope<Answer>;
+      if (!response.ok || result.error) {
+        throw new Error(result.error?.message || `Status ${response.status}`);
+      }
+      const answer = result.data;
       setExchanges((previous) => [{ question: text, answer }, ...previous]);
       setQuestion('');
       setInputMode('text');
@@ -219,7 +223,7 @@ export function Assistant({
           ))}
         </div>
 
-      <form onSubmit={ask} className="mt-6 w-full">
+      <form onSubmit={ask} aria-busy={pending} className="mt-6 w-full">
         <textarea
           id="question"
           value={question}
@@ -247,7 +251,15 @@ export function Assistant({
             />
           </label>
           <Button type="submit" disabled={pending || question.trim().length === 0} className="h-14.5 min-w-37 rounded-lg bg-[#1c3f8f] text-lg font-bold text-white hover:bg-[#315bb0] disabled:opacity-60">
-            {pending ? '...' : language === 'mr' ? 'विचारा' : 'Ask'}
+            {pending ? (
+              <span role="status" className="inline-flex items-center gap-2">
+                <svg className="size-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+                {language === 'mr' ? 'उत्तर मिळत आहे...' : 'Loading answer...'}
+              </span>
+            ) : language === 'mr' ? 'विचारा' : 'Ask'}
           </Button>
         </div>
       </form>

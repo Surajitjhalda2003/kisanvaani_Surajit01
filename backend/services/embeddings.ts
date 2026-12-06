@@ -5,10 +5,13 @@ export interface EmbeddingResult {
   error?: string;
 }
 
+export const EMBEDDING_DIMENSIONS = 384;
+export const DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2';
+
 export async function embedText(text: string): Promise<EmbeddingResult> {
   const url = process.env.EMBEDDING_PROVIDER_URL?.trim();
   const apiKey = process.env.EMBEDDING_API_KEY?.trim();
-  const model = process.env.EMBEDDING_MODEL?.trim() || 'text-embedding-3-small';
+  const model = process.env.EMBEDDING_MODEL?.trim() || DEFAULT_EMBEDDING_MODEL;
   if (!url) return { embedding: null, model, configured: false };
 
   try {
@@ -28,8 +31,13 @@ export async function embedText(text: string): Promise<EmbeddingResult> {
       data?: Array<{ embedding?: number[] }>;
     };
     const embedding = payload.data?.[0]?.embedding;
-    if (!embedding || embedding.length === 0) {
-      return { embedding: null, model, configured: true, error: 'Embedding provider returned no vector.' };
+    if (!embedding || embedding.length !== EMBEDDING_DIMENSIONS || embedding.some((value) => !Number.isFinite(value))) {
+      return {
+        embedding: null,
+        model,
+        configured: true,
+        error: `Embedding provider must return ${EMBEDDING_DIMENSIONS} finite values.`,
+      };
     }
     return { embedding, model, configured: true };
   } catch (error) {
@@ -37,7 +45,7 @@ export async function embedText(text: string): Promise<EmbeddingResult> {
       embedding: null,
       model,
       configured: true,
-      error: error instanceof Error ? error.message : 'Embedding provider request failed.',
+      error: `Embedding provider request failed (${error instanceof Error ? error.name : 'unknown'}).`,
     };
   }
 }

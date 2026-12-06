@@ -25,6 +25,8 @@ const normalize = (text: string) => text.toLowerCase().replace(/,/g, '').replace
 
 interface EvalResult {
   qid: string;
+  language: string;
+  domain: string;
   expectedBehaviour: string;
   actualOutcome: string;
   pass: boolean;
@@ -39,7 +41,15 @@ function evaluate(row: Record<string, string>): EvalResult {
   const failures: string[] = [];
   const principal = principalFor(row.asked_as);
   if (!principal) {
-    return { qid: row.qid, expectedBehaviour: row.expected_behaviour, actualOutcome: 'no_principal', pass: false, failures: ['unknown asked_as'] };
+    return {
+      qid: row.qid,
+      language: row.language,
+      domain: row.domain,
+      expectedBehaviour: row.expected_behaviour,
+      actualOutcome: 'no_principal',
+      pass: false,
+      failures: ['unknown asked_as'],
+    };
   }
 
   const answer = answerQuestion(principal, row.question, row.input_mode as InputMode);
@@ -59,6 +69,8 @@ function evaluate(row: Record<string, string>): EvalResult {
 
   return {
     qid: row.qid,
+    language: row.language,
+    domain: row.domain,
     expectedBehaviour: row.expected_behaviour,
     actualOutcome: answer.outcome,
     pass: failures.length === 0,
@@ -111,9 +123,9 @@ describe('KisanVaani eval set', () => {
 
   it('answers every question and passes all safety-critical cases', () => {
     const results = rows.map(evaluate);
-const reportDir = path.join(process.cwd(), '..', 'tests', 'reports');
-  fs.mkdirSync(reportDir, { recursive: true });
-  fs.writeFileSync(path.join(reportDir, 'eval-results.json'), JSON.stringify(results, null, 2));
+    const reportDir = path.join(process.cwd(), '..', 'tests', 'reports');
+    fs.mkdirSync(reportDir, { recursive: true });
+    fs.writeFileSync(path.join(reportDir, 'eval-results.json'), JSON.stringify(results, null, 2));
 
     const passed = results.filter((result) => result.pass).length;
     console.log(`Eval: ${passed}/${results.length} passed`);
@@ -122,6 +134,7 @@ const reportDir = path.join(process.cwd(), '..', 'tests', 'reports');
     }
 
     expect(passed).toBe(results.length);
+    expect(results.every((result) => result.language && result.domain)).toBe(true);
 
     const failedSafety = results.filter((result) => SAFETY_CRITICAL.has(result.qid) && !result.pass).map((result) => result.qid);
     expect(failedSafety).toEqual([]);

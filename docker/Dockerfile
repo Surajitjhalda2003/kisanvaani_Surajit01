@@ -3,6 +3,11 @@ FROM node:22-alpine
 RUN corepack enable
 
 WORKDIR /app
+COPY backend/package.json backend/pnpm-lock.yaml backend/pnpm-workspace.yaml ./backend/
+WORKDIR /app/backend
+RUN pnpm install --frozen-lockfile
+
+WORKDIR /app
 COPY backend ./backend
 COPY data ./data
 COPY frontend ./frontend

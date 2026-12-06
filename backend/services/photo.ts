@@ -16,31 +16,42 @@ export async function analyzeCropPhoto(
   if (!apiKey) return { error: 'Photo analysis is not configured. Use text or contact an expert.', configured: false };
 
   const languageNames = { en: 'English', hi: 'Hindi', mr: 'Marathi', te: 'Telugu', ta: 'Tamil' };
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        contents: [{
-          role: 'user',
-          parts: [
-            {
-              text: `Analyze this crop photograph for possible visible observations only. Return JSON with fields observations (array), confidence ("low" or "medium"), and limitations (array). Do not diagnose conclusively, prescribe a chemical or dose, or claim certainty. Answer in ${languageNames[language]}.`,
-            },
-            { inlineData: { mimeType, data: bytes.toString('base64') } },
-          ],
-        }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 300 },
-      }),
-      signal: AbortSignal.timeout(20_000),
-    },
-  );
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [
+              {
+                text: `Analyze this crop photograph for possible visible observations only. Return JSON with fields observations (array), confidence ("low" or "medium"), and limitations (array). Do not diagnose conclusively, prescribe a chemical or dose, or claim certainty. Answer in ${languageNames[language]}.`,
+              },
+              { inlineData: { mimeType, data: bytes.toString('base64') } },
+            ],
+          }],
+          generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 300 },
+        }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+  } catch {
+    return {
+      error: 'Photo analysis is temporarily unavailable. Describe the symptoms in text or contact an expert.',
+      configured: true,
+    };
+  }
   if (!response.ok) return { error: 'Photo analysis provider failed. Please describe the symptoms or contact an expert.', configured: true };
 
-  const payload = await response.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
+  let payload: { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  try {
+    payload = await response.json() as typeof payload;
+  } catch {
+    return { error: 'Photo analysis returned unreadable output. Please describe the symptoms or contact an expert.', configured: true };
+  }
   const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('').trim();
   try {
     const parsed = JSON.parse(text || '{}') as Partial<PhotoAnalysis>;

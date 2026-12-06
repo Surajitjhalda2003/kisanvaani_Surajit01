@@ -328,39 +328,37 @@ Browser
   └── Dashboard components
                │
                ▼
-Next.js API routes
-  ├── /api/session
-  ├── /api/ask
-  ├── /api/dashboard
-  └── /api/escalations/[id]
+Next.js web / BFF (port 3000)
+  ├── Session, dashboard, voice and photo routes
+  └── Proxies assistant and knowledge requests to the API service
                │
                ▼
-Backend services
+Assistant API service (port 4000)
   ├── Session and role resolution
-  ├── Access control
-  ├── Intent detection
-  ├── Safety checks
-  ├── Escalation service
-  └── Orchestrator
+  ├── Access and safety checks
+  ├── Structured JSON agent contract
+  ├── Central domain/cross-domain orchestrator
+  └── RAG retrieval and error boundary
                │
                ▼
-Domain agents
+Independent domain agents
   ├── Market
-  ├── Supply
+  ├── Supply chain
   ├── Finance
   ├── Schemes
-  ├── Crop / Weather
-  └── Cross-domain
+  ├── Crop health
+  ├── Weather
+  └── Cross-domain coordination
                │
                ▼
-Data layer
-  ├── CSV parser and cache
-  ├── Weather / price feeds
-  ├── Page-aware knowledge chunks
-  └── Lexical knowledge search
+Data and retrieval
+  ├── CSV parser and local safety-critical records
+  ├── Page-aware chunks for all 12 knowledge documents
+  ├── PostgreSQL + pgvector semantic search
+  └── Source-aware lexical fallback
 ```
 
-The frontend imports backend modules through the `@backend/*` TypeScript alias. This keeps the competition demo easy to run while preserving a clear separation between UI, orchestration, agents, and data.
+The central orchestrator applies safety and access checks before routing to a domain agent. Agents return the shared structured `Draft` contract; the API adds domain, language, and escalation metadata before serializing JSON. Cross-domain decisions are coordinated in the orchestrator rather than by untrusted model instructions. The web service and assistant API can be started independently or together with Compose.
 
 ---
 
@@ -387,6 +385,8 @@ The imported project data is checked for:
 - Text extraction quality and document page markers.
 - Missing OCR in scanned documents.
 - Coverage of the 54-question evaluation set.
+
+The runtime CSV loader rejects malformed headers and extra columns, and validates required columns plus unique record keys for loaded tables. PostgreSQL bootstrap constraints validate escalation, audit, and knowledge-vector records; indexes cover vector search, document/source lookup, escalation queues, and audit queries.
 
 Detailed findings and handling decisions are in [DATA_QUALITY.md](DATA_QUALITY.md). The evaluation's failures and root causes are in [EVALUATION.md](EVALUATION.md).
 
@@ -514,8 +514,11 @@ All nine safety-critical evaluation cases are covered by a dedicated critical-ca
 ### Install and run locally
 
 ```bash
+cd backend
+pnpm install --frozen-lockfile
+
 cd frontend
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
@@ -532,7 +535,7 @@ pnpm exec tsc --noEmit
 
 ```bash
 cd frontend
-pnpm exec vitest run eval.test.ts
+pnpm exec vitest run
 ```
 
 The raw 54-question report is stored at `tests/reports/eval-results.json`.
@@ -595,7 +598,7 @@ KISANVAANI_REFERENCE_DATE=2026-12-01 pnpm dev
 
 ## Running with Docker
 
-Set a strong session secret and start the application:
+Set a strong session secret and start the web app, assistant API, and pgvector database:
 
 ```bash
 docker compose up --build
@@ -607,13 +610,15 @@ No external API key is required for the rule-based 54-question evaluation or Doc
 embedding, and photo features are optional and remain disabled until their server-only environment variables
 are configured.
 
-The Docker build:
+The Compose stack:
 
-1. Uses Node.js 22 Alpine.
-2. Copies backend, frontend, and data into `/app`.
-3. Installs the frozen pnpm lockfile.
-4. Builds the Next.js production application.
-5. Starts the server on port `3000`.
+1. Starts PostgreSQL with pgvector and waits for its health check.
+2. Starts the independently runnable API service and waits for its health check.
+3. Starts the Next.js web service, which proxies assistant and retrieval requests to the API.
+
+Each application service has its own Dockerfile. For local API development without Compose, install dependencies in `backend/`, export the same `SESSION_SECRET` used by the frontend, then run `pnpm dev` from `backend/`. Set `KISANVAANI_API_URL=http://localhost:4000` in the frontend to use that API service.
+
+To index all extracted knowledge documents, configure `EMBEDDING_PROVIDER_URL` (and `EMBEDDING_API_KEY` if needed), install `psycopg[binary]`, and run `scripts/reindex.ps1`. The embedding provider must serve the configured 384-dimensional multilingual model; without it, retrieval safely uses the bundled lexical index.
 
 Stop the stack:
 
@@ -625,7 +630,9 @@ docker compose down
 
 ## API Reference
 
-All API routes require a signed-in demo session except sign-in itself.
+All JSON API routes use the response envelope `{ "data": ..., "error": null, "requestId": "..." }` for success and `{ "data": null, "error": { "code": "...", "message": "..." }, "requestId": "..." }` for errors. The binary speech-synthesis response is audio on success and uses the same JSON error envelope on failure.
+
+Session cookies contain HS256 JWTs with issuer, audience, issued-at, and expiry claims. The server validates the signature and claims, then resolves the principal and role from the account data; role authorization is never trusted from client-provided claims. These are demo account selectors, not production identity verification: anyone with access to the demo UI can choose a demo role. Production deployments must add a real identity provider and user authentication.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -652,15 +659,19 @@ Example response shape:
 
 ```json
 {
-  "outcome": "answered",
-  "headline": "Lasalgaon market: onion modal price is ₹2,170 per quintal.",
-  "details": [
-    "Price range: ₹1,970 to ₹2,330 per quintal.",
-    "Source: feeds/prices_latest.json."
-  ],
-  "sources": ["feeds/prices_latest.json"],
-  "domain": "market",
-  "language": "en"
+  "data": {
+    "outcome": "answered",
+    "headline": "Lasalgaon market: onion modal price is ₹2,170 per quintal.",
+    "details": [
+      "Price range: ₹1,970 to ₹2,330 per quintal.",
+      "Source: feeds/prices_latest.json."
+    ],
+    "sources": ["feeds/prices_latest.json"],
+    "domain": "market",
+    "language": "en"
+  },
+  "error": null,
+  "requestId": "..."
 }
 ```
 
@@ -821,7 +832,7 @@ $env:SESSION_SECRET = [Convert]::ToHexString([Security.Cryptography.RandomNumber
 docker compose up -d --build
 ```
 
-Ports: app `3000`, PostgreSQL `5432`. Frontend secrets stay in server environment; never copy `frontend/.env.local` into the image.
+Ports: frontend `3000`, assistant API `4000`, PostgreSQL `5432`. Frontend secrets stay in server environment; never copy `frontend/.env.local` into the image.
 
 Optional environment variables:
 
@@ -830,39 +841,51 @@ Optional environment variables:
 | `GEMINI_API_KEY` | Gemini fallback; must remain server-side |
 | `GEMINI_MODEL` | Gemini model, default `gemini-flash-lite-latest` |
 | `STT_PROVIDER_URL`, `STT_API_KEY`, `STT_MODEL` | OpenAI-compatible server STT |
-| `TTS_PROVIDER_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICE` | OpenAI-compatible server TTS |
+| `TTS_PROVIDER_URL`, `TTS_API_KEY`, `TTS_MODEL`, `TTS_VOICE`, `TTS_VOICE_HI/MR/TE/TA` | OpenAI-compatible server TTS and optional locale-specific voices |
 | `DATABASE_URL`, `PGVECTOR_URL` | PostgreSQL and pgvector connections |
 
 ## Voice and photo behavior
 
 - Speech recognition uses locale-specific `en-IN`, `hi-IN`, `mr-IN`, `te-IN`, and `ta-IN` browser recognition when available.
 - If browser recognition fails or is unsupported, the mic records up to 15 seconds and sends the audio to the authenticated server transcription endpoint. A configured STT provider takes priority; otherwise the server uses `GEMINI_API_KEY`. Audio is processed for transcription and is not stored by the app.
-- Browser speech synthesis is the default fallback. Server TTS uses an optional OpenAI-compatible provider.
+- Browser speech synthesis is the default fallback and uses the selected language locale. Server TTS uses an optional OpenAI-compatible provider; language-specific voices can be set with `TTS_VOICE_HI`, `TTS_VOICE_MR`, `TTS_VOICE_TE`, and `TTS_VOICE_TA`.
 - Voice answers are shortened and append source names.
 - Microphone denial, no-speech, unsupported recording formats, transcription failures and timeout are shown as actionable UI errors.
 - Leaf uploads accept JPEG, PNG and WebP up to 10 MB. The browser rejects too-dark or low-Laplacian-variance images before the photo route is called.
-- A passing photo quality check does not diagnose disease. Unknown or unverified crops are escalated or retried, and uncertainty is explicit.
+- A passing photo quality check does not diagnose disease. The optional Gemini vision call reports observations only and requires expert escalation; when that provider is unavailable, the UI asks for a text description instead of treating image quality checks as an analysis.
 
 ## Vector and OCR architecture
 
-The Docker Compose stack includes pgvector/PostgreSQL. `001-init.sql` creates the knowledge-vector table, HNSW index, escalation table and audit table. `scripts/reindex.ps1` recreates the table from the knowledge data pack and is the one-command reindex entry point. The chosen embedding model should be a multilingual sentence-transformer such as `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, which shares a 384-dimension multilingual embedding space and is suited to English, Hindi, Marathi, Telugu and Tamil. It is not configured as a hosted model until its provider/model environment is added.
+The Docker Compose stack includes pgvector/PostgreSQL. `001-init.sql` creates the knowledge-vector table, HNSW index, escalation table and audit table. `scripts/reindex.ps1` recreates the table from the knowledge data pack and is the one-command reindex entry point. Configure `EMBEDDING_PROVIDER_URL` and, when required, `EMBEDDING_API_KEY` for an OpenAI-compatible provider that serves `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions) or a compatible multilingual model. Indexing and query embeddings must use the same model; the API rejects vectors that do not match the database's 384 dimensions. Knowledge answers use pgvector retrieval when available and retain a source-aware lexical fallback.
 
 Knowledge chunks retain source, document ID, version, language, page marker, superseded state and OCR validation. Superseded 2025 drip material is excluded for current questions and the 2026 circular is preferred. The 2025 scanned circular requires OCR validation and is answered only as historical evidence.
 
 ## Metrics and cost
 
-`GET /api/metrics` reports development provider/database configuration only—no question text or secrets. Gemini cost depends on input/output tokens, server STT on duration, server TTS on characters, embedding lookup, database operations and compute. Deterministic answers have no provider cost except local compute/database operations. API providers and regional prices change; no fixed dollar cost is guaranteed.
+`GET /api/metrics` reports development provider/database configuration only—no question text or secrets. API request logs are structured JSON and return a request ID for correlating errors without logging the question. For the bundled deterministic text path, model/STT/TTS provider usage is **$0 per question**; hosting and database costs are separate. With providers enabled, estimate each question as:
+
+```text
+LLM input tokens × input price / 1,000,000
++ LLM output tokens × output price / 1,000,000
++ STT minutes × STT price per minute
++ TTS characters × TTS price per character
++ embedding tokens × embedding price / 1,000,000
+```
+
+Use measured per-question usage and the configured provider's current published rates; provider and regional prices change, so no fixed hosted dollar estimate is presented.
 
 ## Terraform
 
-The Terraform example uses Azure provider conventions and parameterizes region, environment, image repository/tag, database, secret manager, domain name and replica count. Assumptions: a managed container platform and managed PostgreSQL/pgvector-compatible service; network, DNS and certificate resources are deployment-specific. Add credentials through an environment or Azure CLI login only, never Terraform variables or state.
+The Terraform example deploys separate web and internal API Container Apps and parameterizes region, environment, web/API image repositories and tag, database, and replica count. Supply `postgres_admin_password` and `session_secret` through protected CI variables or `TF_VAR_...` environment variables; the Container Apps consume them through secret references. Sensitive Terraform values are still stored in state, so use encrypted remote state with restricted access and never commit state or secret values. Network, DNS and certificate resources are deployment-specific.
 
 ```powershell
 cd terraform
+# Set required TF_VAR_image_repository, TF_VAR_api_image_repository, TF_VAR_postgres_admin_password,
+# and TF_VAR_session_secret securely first.
 terraform init
 terraform validate
-terraform plan -var-file=terraform.tfvars.example
-terraform apply -var-file=terraform.tfvars.example
+terraform plan
+terraform apply
 ```
 9. Add persistent escalation, ticket status, expert replies, and notifications.
 10. Add provenance, answer feedback, and complete human review workflows.

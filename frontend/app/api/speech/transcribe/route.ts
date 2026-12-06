@@ -1,23 +1,24 @@
-import { NextResponse } from 'next/server';
 import { SESSION_COOKIE } from '@backend/services/auth';
 import { currentPrincipal } from '@backend/services/session';
+import { speechSetting, transcriptionPrompt } from '@backend/services/speech';
+import { apiFailure, apiSuccess } from '@backend/services/api-response';
 
 export async function POST(request: Request) {
   const { cookies } = await import('next/headers');
   const store = await cookies();
   if (!currentPrincipal(store.get(SESSION_COOKIE)?.value)) {
-    return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+    return apiFailure('Sign in first.', 401);
   }
 
   const url = process.env.STT_PROVIDER_URL?.trim();
   const apiKey = process.env.STT_API_KEY?.trim();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const form = await request.formData().catch(() => null);
-  if (!form) return NextResponse.json({ error: 'A valid audio form is required.' }, { status: 400 });
+  if (!form) return apiFailure('A valid audio form is required.', 400);
   const file = form.get('audio');
-  if (!(file instanceof Blob)) return NextResponse.json({ error: 'audio is required' }, { status: 400 });
+  if (!(file instanceof Blob)) return apiFailure('audio is required', 400);
   if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-    return NextResponse.json({ error: 'Audio must be between 1 byte and 10 MB.' }, { status: 400 });
+    return apiFailure('Audio must be between 1 byte and 10 MB.', 400);
   }
 
   const mimeType = file.type.split(';')[0].trim().toLowerCase();
@@ -36,15 +37,18 @@ export async function POST(request: Request) {
   };
   const extension = audioExtensions[mimeType];
   if (!extension) {
-    return NextResponse.json({ error: 'This browser audio format is not supported. Try another browser.' }, { status: 415 });
+    return apiFailure('This browser audio format is not supported. Try another browser.', 415);
   }
   const language = String(form.get('language') || '');
+  const speech = speechSetting(language);
+  if (!speech) return apiFailure('Unsupported speech language. Type your question instead.', 400);
 
   if (url && apiKey) {
     const upstream = new FormData();
     upstream.set('file', file, `voice.${extension}`);
     upstream.set('model', process.env.STT_MODEL?.trim() || 'whisper-1');
-    upstream.set('language', language);
+    upstream.set('language', speech.whisperCode);
+    upstream.set('prompt', transcriptionPrompt(speech.language));
 
     const response = await fetch(url, {
       method: 'POST',
@@ -52,22 +56,15 @@ export async function POST(request: Request) {
       body: upstream,
       signal: AbortSignal.timeout(30_000),
     });
-    if (!response.ok) return NextResponse.json({ error: 'Transcription provider failed.' }, { status: 502 });
+    if (!response.ok) return apiFailure('Transcription provider failed.', 502);
     const payload = await response.json() as { text?: string };
-    return NextResponse.json({ text: payload.text?.trim() || '' });
+    return apiSuccess({ text: payload.text?.trim() || '' });
   }
 
   if (!geminiKey) {
-    return NextResponse.json({ error: 'Voice transcription is not configured. Type your question instead.' }, { status: 501 });
+    return apiFailure('Voice transcription is not configured. Type your question instead.', 501);
   }
 
-  const languageName: Record<string, string> = {
-    'en-IN': 'English',
-    'hi-IN': 'Hindi',
-    'mr-IN': 'Marathi',
-    'te-IN': 'Telugu',
-    'ta-IN': 'Tamil',
-  };
   const bytes = Buffer.from(await file.arrayBuffer()).toString('base64');
   const model = process.env.GEMINI_MODEL?.trim() || 'gemini-flash-lite-latest';
   const endpoint =
@@ -81,7 +78,7 @@ export async function POST(request: Request) {
         role: 'user',
         parts: [
           {
-            text: `Transcribe this audio exactly as spoken in ${languageName[language] || 'the spoken language'}. Preserve mixed-language words. Do not translate, answer, summarize, or add punctuation beyond what is necessary. Return only the transcript.`,
+            text: transcriptionPrompt(speech.language),
           },
           { inlineData: { mimeType, data: bytes } },
         ],
@@ -92,7 +89,7 @@ export async function POST(request: Request) {
   });
   if (!response.ok) {
     console.error('[kv-stt]', JSON.stringify({ status: response.status, model }));
-    return NextResponse.json({ error: 'Voice transcription failed. Please try again or type your question.' }, { status: 502 });
+    return apiFailure('Voice transcription failed. Please try again or type your question.', 502);
   }
   const payload = await response.json() as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -102,5 +99,5 @@ export async function POST(request: Request) {
     .filter((part): part is string => Boolean(part))
     .join(' ')
     .trim();
-  return NextResponse.json({ text: text || '' });
+  return apiSuccess({ text: text || '' });
 }
