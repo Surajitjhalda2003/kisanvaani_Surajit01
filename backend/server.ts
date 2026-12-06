@@ -10,6 +10,8 @@ import { embedText } from './services/embeddings';
 import { dashboardFor } from './services/dashboard';
 import { currentPrincipal } from './services/session';
 import { failureEnvelope, successEnvelope } from './services/api-response';
+import { nodeOriginIsAllowed, requestRateLimit } from './services/security';
+import { closePersistencePool, databaseHealth } from './services/persistence';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const PORT = Number(process.env.PORT || 4000);
@@ -38,6 +40,9 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
     chunks.push(buffer);
   }
   try {
+    if (!nodeOriginIsAllowed(request.headers)) {
+      throw new HttpError('Cross-origin request blocked.', 403);
+    }
     const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new HttpError('Expected a JSON object.', 400);
@@ -73,7 +78,13 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
 
   try {
     if (request.method === 'GET' && path === '/health') {
-      sendJson(response, 200, successEnvelope({ status: 'ok', service: 'kisanvaani-api' }, requestId));
+      const database = await databaseHealth();
+      if (database.configured && !database.reachable) {
+        status = 503;
+        sendJson(response, 503, failureEnvelope('Database is temporarily unavailable.', 503, requestId));
+      } else {
+        sendJson(response, 200, successEnvelope({ status: 'ok', service: 'kisanvaani-api', database }, requestId));
+      }
       return;
     }
     if (request.method === 'GET' && path === '/api/dashboard') {
@@ -84,6 +95,8 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
     const escalationMatch = path.match(/^\/api\/escalations\/([^/]+)$/);
     if (request.method === 'POST' && escalationMatch) {
       const principal = requirePrincipal(request);
+      const limit = requestRateLimit(`api:${principal.id}`, 60, 60_000);
+      if (!limit.allowed) throw new HttpError('Too many requests. Please wait before trying again.', 429);
       let id: string;
       try {
         id = decodeURIComponent(escalationMatch[1]);
@@ -191,6 +204,6 @@ server.listen(PORT, '0.0.0.0', () => {
 
 process.on('SIGTERM', () => {
   server.close(() => {
-    void closeVectorPool().finally(() => process.exit(0));
+    void Promise.all([closeVectorPool(), closePersistencePool()]).finally(() => process.exit(0));
   });
 });

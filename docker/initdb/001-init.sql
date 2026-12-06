@@ -59,3 +59,17 @@ CREATE INDEX IF NOT EXISTS audit_events_actor_created_idx
 CREATE INDEX IF NOT EXISTS audit_events_domain_created_idx
   ON audit_events (domain, created_at DESC)
   WHERE domain IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS conversations (
+  id BIGSERIAL PRIMARY KEY,
+  principal_id TEXT NOT NULL,
+  principal_role TEXT NOT NULL CHECK (principal_role IN ('farmer', 'field_officer', 'expert', 'admin')),
+  language TEXT NOT NULL CHECK (language IN ('en', 'hi', 'mr', 'te', 'ta')),
+  input_mode TEXT NOT NULL CHECK (input_mode IN ('text', 'voice', 'photo')),
+  domain TEXT,
+  outcome TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS conversations_principal_created_idx
+  ON conversations (principal_id, created_at DESC);

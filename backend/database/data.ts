@@ -230,13 +230,33 @@ export function searchKnowledge(
   limit = 1,
   options: { preferSuperseded?: boolean } = {},
 ): KnowledgeChunk[] {
-  const terms = query
+  const terms = [...new Set(query
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((term) => term.length >= 3);
+    .filter((term) => term.length >= 3))];
   if (terms.length === 0) return [];
-  return knowledgeChunks()
-    .map((chunk) => ({ chunk, score: terms.filter((term) => chunk.lower.includes(term)).length }))
+  const chunks = knowledgeChunks();
+  const documentFrequency = new Map<string, number>();
+  for (const term of terms) {
+    documentFrequency.set(
+      term,
+      chunks.filter((chunk) => chunk.lower.includes(term)).length,
+    );
+  }
+  return chunks
+    .map((chunk) => {
+      let score = 0;
+      for (const term of terms) {
+        const frequency = term ? chunk.lower.split(term).length - 1 : 0;
+        const df = documentFrequency.get(term) ?? 0;
+        if (frequency > 0) {
+          const idf = Math.log(1 + ((chunks.length - df + 0.5) / (df + 0.5)));
+          score += idf * (frequency * 2.2) / (frequency + 1.2);
+        }
+      }
+      if (options.preferSuperseded && chunk.superseded) score += 1.5;
+      return { chunk, score };
+    })
     .filter((item) => item.score > 0)
     .sort((a, b) => {
       if (a.chunk.superseded !== b.chunk.superseded) {

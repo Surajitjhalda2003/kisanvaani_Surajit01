@@ -29,6 +29,7 @@ import {
   photoDraft,
   refusalDraft,
 } from './safety';
+import { persistAudit } from './persistence';
 
 export type InputMode = 'text' | 'voice' | 'photo';
 
@@ -56,6 +57,13 @@ function respond(
     '[kv-audit]',
     JSON.stringify({ actor: principal.id, role: principal.role, domain, outcome: draft.outcome, escalated: Boolean(created) }),
   );
+  void persistAudit({
+    actorId: principal.id,
+    role: principal.role,
+    domain,
+    outcome: draft.outcome,
+    escalated: Boolean(created),
+  });
 
   return {
     ...draft,

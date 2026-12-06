@@ -49,6 +49,10 @@ This project was built with v0 in a single chat. The chat history holds the full
 - Recorded actual local verification: 26 Vitest tests, 54/54 evaluation questions, 3 Playwright tests,
   backend/frontend typechecks and the frontend production build passed. Docker and Terraform CLI checks
   could not run locally in this environment.
+- Added password-gated demo sign-in, origin checks, API rate limiting, PostgreSQL conversation/audit/escalation
+  persistence hooks, database health reporting, migration SQL/Python tooling, live mandi/weather/scheme provider
+  adapters, and script-based language detection.
+- Corrected nested brace/parser failures found during the hardening pass and re-ran the complete local suite.
 
 ## Verification and known mistakes
 

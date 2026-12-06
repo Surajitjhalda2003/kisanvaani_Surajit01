@@ -3,6 +3,8 @@ import type { Draft } from './answer';
 import { askGeminiFallback, isGeminiGeneralQuestionAllowed } from './gemini';
 import type { InputMode } from './orchestrator';
 import { answerQuestionWithKnowledge } from './rag';
+import { persistConversation } from './persistence';
+import { detectLanguage } from './speech';
 
 export async function askQuestionForPrincipal(
   principal: Principal,
@@ -10,9 +12,15 @@ export async function askQuestionForPrincipal(
   inputMode: InputMode,
   language?: unknown,
 ) {
+  const detectedLanguage = detectLanguage(question);
   const responsePrincipal =
-    isLanguage(language) ? { ...principal, language } : principal;
+    isLanguage(language)
+      ? { ...principal, language }
+      : detectedLanguage
+        ? { ...principal, language: detectedLanguage }
+        : principal;
   const answer = await answerQuestionWithKnowledge(responsePrincipal, question, inputMode);
+  void persistConversation(responsePrincipal, inputMode, responsePrincipal.language, answer);
 
   if (
     question &&

@@ -7,3 +7,5 @@ secret_manager   = "key-vault"
 domain_name      = "kisanvaani.example.com"
 replica_count    = 2
 postgres_admin_password = "replace_with_a_strong_database_password"
+session_secret          = "replace_with_at_least_32_random_characters"
+demo_password           = "replace_with_a_strong_demo_password"

@@ -115,3 +115,16 @@ Measured verification:
 Provider-backed Gemini, STT/TTS, embedding and photo calls are not reported as executed unless credentials
 and a live external account are available. Their failure behavior is implemented and covered by configuration
 boundaries, but live-provider success is not claimed.
+
+## Post-hardening verification
+
+Measured after the security and reliability pass:
+
+- Unit/component/evaluation suites: 29 tests pass across 8 files.
+- All 54 evaluation questions remain passing.
+- Playwright: 3/3 browser flows pass.
+- Frontend and standalone backend typechecks pass.
+- Frontend production build passes.
+- Production dependency audit reports no known vulnerabilities.
+- Data validation passes.
+- Live mandi, weather, scheme, STT, TTS, embeddings and photo providers remain credential-dependent and are not represented as live-tested.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPEECH_LOCALE, speechSetting, transcriptionPrompt } from '@backend/services/speech';
+import { SPEECH_LOCALE, detectLanguage, speechSetting, transcriptionPrompt } from '@backend/services/speech';
 
 describe('multilingual speech settings', () => {
   it('maps all supported languages to valid speech locales and provider language codes', () => {
@@ -21,5 +21,12 @@ describe('multilingual speech settings', () => {
     const prompt = transcriptionPrompt('hi');
     expect(prompt).toContain('Hindi-English code-switching');
     expect(prompt).toContain('Do not translate');
+  });
+
+  it('detects script-based Indian languages and English text', () => {
+    expect(detectLanguage('आज सोयाबीन का भाव')).toBe('hi');
+    expect(detectLanguage('ఈరోజు పత్తి ధర')).toBe('te');
+    expect(detectLanguage('இன்று நெல் விலை')).toBe('ta');
+    expect(detectLanguage('What is the soybean price')).toBe('en');
   });
 });

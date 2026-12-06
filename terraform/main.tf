@@ -121,6 +121,11 @@ resource "azurerm_container_app" "app" {
     value = var.session_secret
   }
 
+  secret {
+    name  = "demo-password"
+    value = var.demo_password
+  }
+
   template {
     min_replicas = var.replica_count
     max_replicas = var.replica_count
@@ -146,6 +151,10 @@ resource "azurerm_container_app" "app" {
       env {
         name        = "SESSION_SECRET"
         secret_name = "session-secret"
+      }
+      env {
+        name        = "DEMO_PASSWORD"
+        secret_name = "demo-password"
       }
     }
   }

@@ -4,6 +4,7 @@ test('sign-in creates a farmer workspace session', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Choose an account' })).toBeVisible();
 
+  await page.getByLabel('Demo password').fill('kisanvaani-demo');
   await page.getByRole('button', { name: /Ramesh Patel.*Farmer.*F0001.*Indore/i }).click();
 
   await expect(page.getByRole('heading', { name: 'Ask KisanVaani' })).toBeAttached();

@@ -1,5 +1,6 @@
 import { type Principal, farmerRecord, staffRecord } from './access';
 import type { EscalationDomain } from './answer';
+import { persistEscalation } from './persistence';
 
 export interface Escalation {
   id: string;
@@ -61,6 +62,7 @@ export function createEscalation(input: {
     answeredAt: null,
   };
   current.items.push(escalation);
+  void persistEscalation(escalation);
   return escalation;
 }
 
@@ -99,5 +101,6 @@ export function replyToEscalation(principal: Principal, id: string, reply: strin
   escalation.reply = reply;
   escalation.status = 'answered';
   escalation.answeredAt = new Date().toISOString();
+  void persistEscalation(escalation);
   return { ok: true, escalation };
 }

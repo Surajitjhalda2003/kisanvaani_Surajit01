@@ -31,3 +31,14 @@ export function transcriptionPrompt(language: Language): string {
       : 'Preserve any mixed-language words exactly as spoken.';
   return `Transcribe this audio exactly as spoken in ${languageName}. ${mixedLanguageNote} Do not translate, answer, summarize, or add content. Return only the transcript.`;
 }
+
+export function detectLanguage(text: string): Language | null {
+  if (!text.trim()) return null;
+  if (/[\u0C00-\u0C7F]/.test(text)) return 'te';
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
+  if (/[\u0900-\u097F]/.test(text)) {
+    if (/काय|माझ|बाजारात|कांद|पिकाचा|कसे|हवामान/i.test(text)) return 'mr';
+    return 'hi';
+  }
+  return 'en';
+}

@@ -16,6 +16,7 @@ export function SignIn({ accounts }: { accounts: Principal[] }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
 
   async function signIn(userId: string) {
     setPendingId(userId);
@@ -23,7 +24,7 @@ export function SignIn({ accounts }: { accounts: Principal[] }) {
     const response = await fetch('/api/session', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ userId }),
+      body: JSON.stringify({ userId, password }),
     });
     setPendingId(null);
     if (!response.ok) {
@@ -65,6 +66,17 @@ export function SignIn({ accounts }: { accounts: Principal[] }) {
             </div>
             <span className="size-2 rounded-full bg-[#44e6b0] shadow-[0_0_18px_rgba(68,230,176,.7)]" aria-label="System available" />
           </div>
+          <label className="block border-b border-border py-4">
+            <span className="mb-2 block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Demo password</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="h-12 w-full rounded-md border border-[#526899]/40 bg-[#263b73]/60 px-4 text-white outline-none focus-visible:border-[#ffc21c]"
+              placeholder="Enter the configured demo password"
+            />
+          </label>
           <ul className="divide-y divide-border">
             {accounts.map((account) => (
               <li key={account.id}>

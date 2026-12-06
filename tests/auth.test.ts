@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SESSION_MAX_AGE_SECONDS, issueSessionToken, readSessionToken } from '@backend/services/auth';
+import { SESSION_MAX_AGE_SECONDS, issueSessionToken, readSessionToken, verifyDemoPassword } from '@backend/services/auth';
 import { currentPrincipal } from '@backend/services/session';
 
 describe('JWT session validation', () => {
@@ -34,5 +34,9 @@ describe('JWT session validation', () => {
   it('derives role from the server-side account record, not token role claims', () => {
     const token = issueSessionToken('S900');
     expect(currentPrincipal(token)).toMatchObject({ id: 'S900', role: 'admin' });
+  });
+
+  it('rejects an empty demo password', () => {
+    expect(verifyDemoPassword('')).toBe(false);
   });
 });

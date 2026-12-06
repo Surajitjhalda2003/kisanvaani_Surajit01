@@ -31,8 +31,10 @@ export function failureEnvelope(
     405: 'method_not_allowed',
     413: 'payload_too_large',
     415: 'unsupported_media_type',
+    429: 'rate_limited',
     501: 'not_configured',
     502: 'upstream_failure',
+    503: 'service_unavailable',
   };
   return { data: null, error: { code: codes[status] ?? 'request_failed', message }, requestId };
 }

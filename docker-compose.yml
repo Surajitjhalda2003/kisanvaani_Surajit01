@@ -28,6 +28,7 @@ services:
       NODE_ENV: production
       PORT: 4000
       SESSION_SECRET: ${SESSION_SECRET:-change-this-kisanvaani-dev-session-secret-at-least-32-characters}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-kisanvaani-demo}
       KISANVAANI_REFERENCE_DATE: ${KISANVAANI_REFERENCE_DATE:-2026-12-01}
       KISANVAANI_DATA_DIR: /app/data
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -37,6 +38,12 @@ services:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
       DATABASE_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
       PGVECTOR_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
+      MANDI_PROVIDER_URL: ${MANDI_PROVIDER_URL:-}
+      MANDI_PROVIDER_API_KEY: ${MANDI_PROVIDER_API_KEY:-}
+      WEATHER_PROVIDER_URL: ${WEATHER_PROVIDER_URL:-}
+      WEATHER_PROVIDER_API_KEY: ${WEATHER_PROVIDER_API_KEY:-}
+      SCHEME_PROVIDER_URL: ${SCHEME_PROVIDER_URL:-}
+      SCHEME_PROVIDER_API_KEY: ${SCHEME_PROVIDER_API_KEY:-}
     depends_on:
       database:
         condition: service_healthy
@@ -56,6 +63,7 @@ services:
     environment:
       NODE_ENV: production
       SESSION_SECRET: ${SESSION_SECRET:-change-this-kisanvaani-dev-session-secret-at-least-32-characters}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-kisanvaani-demo}
       KISANVAANI_REFERENCE_DATE: ${KISANVAANI_REFERENCE_DATE:-2026-12-01}
       KISANVAANI_API_URL: http://api:4000
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -63,6 +71,12 @@ services:
       GEMINI_VISION_MODEL: ${GEMINI_VISION_MODEL:-gemini-flash-lite-latest}
       DATABASE_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
       PGVECTOR_URL: postgresql://kisanvaani:${POSTGRES_PASSWORD:-kisanvaani_dev}@database:5432/kisanvaani
+      MANDI_PROVIDER_URL: ${MANDI_PROVIDER_URL:-}
+      MANDI_PROVIDER_API_KEY: ${MANDI_PROVIDER_API_KEY:-}
+      WEATHER_PROVIDER_URL: ${WEATHER_PROVIDER_URL:-}
+      WEATHER_PROVIDER_API_KEY: ${WEATHER_PROVIDER_API_KEY:-}
+      SCHEME_PROVIDER_URL: ${SCHEME_PROVIDER_URL:-}
+      SCHEME_PROVIDER_API_KEY: ${SCHEME_PROVIDER_API_KEY:-}
       STT_PROVIDER_URL: ${STT_PROVIDER_URL:-}
       STT_API_KEY: ${STT_API_KEY:-}
       STT_MODEL: ${STT_MODEL:-whisper-1}

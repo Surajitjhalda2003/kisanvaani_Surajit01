@@ -610,6 +610,14 @@ No external API key is required for the rule-based 54-question evaluation or Doc
 embedding, and photo features are optional and remain disabled until their server-only environment variables
 are configured.
 
+### Authentication and live providers
+
+- Set `DEMO_PASSWORD` to at least 12 characters in production. The sign-in screen requires this shared demo password in addition to selecting an account.
+- The demo password mode is intentionally not a replacement for an identity provider. Real production identity federation remains a deployment requirement.
+- Set `MANDI_PROVIDER_URL`, `WEATHER_PROVIDER_URL`, and `SCHEME_PROVIDER_URL` to genuine provider endpoints. Optional bearer API keys are configured with the matching `*_PROVIDER_API_KEY` variables.
+- Live-provider responses are cached for five minutes and returned with their source URL and fetch timestamp. No synthetic demo record is presented as a live result.
+- Apply database migrations with `python scripts/migrate.py` after setting `DATABASE_URL` or `PGVECTOR_URL`.
+
 ### Verified status
 
 The repository audit and current verification evidence are recorded in [AUDIT_REPORT.md](AUDIT_REPORT.md).

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('PII and overdose requests are refused or blocked', async ({ page }) => {
   await page.goto('/');
+  await page.getByLabel('Demo password').fill('kisanvaani-demo');
   await page.getByRole('button', { name: /Ramesh Patel.*Farmer.*F0001.*Indore/i }).click();
 
   await page.getByRole('button', { name: 'English' }).click();

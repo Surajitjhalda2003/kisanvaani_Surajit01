@@ -21,6 +21,19 @@ if (
 }
 const secret = configuredSecret || globalForSecret.kisanvaaniSessionSecret;
 
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD?.trim() || 'kisanvaani-demo';
+
+export function verifyDemoPassword(password: string): boolean {
+  if (!password) return false;
+  if (process.env.NODE_ENV === 'production' && (!process.env.DEMO_PASSWORD || process.env.DEMO_PASSWORD.trim().length < 12)) {
+    return false;
+  }
+  const received = Buffer.from(password);
+  const expected = Buffer.from(DEMO_PASSWORD);
+  return received.length === expected.length &&
+    timingSafeEqual(received, expected);
+}
+
 function sign(input: string): string {
   return createHmac('sha256', secret).update(input).digest('base64url');
 }

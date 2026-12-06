@@ -153,8 +153,12 @@ export function Assistant({
       setExchanges((previous) => [{ question: text, answer }, ...previous]);
       setQuestion('');
       setInputMode('text');
-    } catch {
-      setError('Could not get an answer. Please try again.');
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not get an answer. Please try again.',
+      );
     } finally {
       setPending(false);
     }
@@ -226,6 +230,7 @@ export function Assistant({
       <form onSubmit={ask} aria-busy={pending} className="mt-6 w-full">
         <textarea
           id="question"
+          aria-label="Question"
           value={question}
           onChange={(event) => {
             setQuestion(event.target.value);
