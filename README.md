@@ -610,6 +610,20 @@ No external API key is required for the rule-based 54-question evaluation or Doc
 embedding, and photo features are optional and remain disabled until their server-only environment variables
 are configured.
 
+### Verified status
+
+The repository audit and current verification evidence are recorded in [AUDIT_REPORT.md](AUDIT_REPORT.md).
+The measured local baseline is:
+
+- 54/54 evaluation questions pass.
+- 26 Vitest tests pass.
+- 3 Playwright browser tests pass.
+- Backend and frontend TypeScript checks pass.
+- The frontend production build passes.
+- Data validation passes for the bundled 17-CSV dataset.
+- Docker and Terraform were not executable in the audit environment because those CLIs were unavailable;
+  their configuration has not been represented as deployed or smoke-tested.
+
 The Compose stack:
 
 1. Starts PostgreSQL with pgvector and waits for its health check.

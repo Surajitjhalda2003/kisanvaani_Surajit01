@@ -228,10 +228,36 @@ export function useSpeechRecognition(locale: string, onTranscript: (text: string
 }
 
 export function speak(text: string, locale: string): boolean {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = locale;
-  window.speechSynthesis.speak(utterance);
+  if (typeof window === 'undefined') return false;
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = locale;
+    window.speechSynthesis.speak(utterance);
+    return true;
+  }
+
+  const language = locale === 'hi-IN'
+    ? 'hi'
+    : locale === 'mr-IN'
+      ? 'mr'
+      : locale === 'te-IN'
+        ? 'te'
+        : locale === 'ta-IN'
+          ? 'ta'
+          : 'en';
+  void fetch('/api/speech/synthesize', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+  }).then(async (response) => {
+    if (!response.ok) throw new Error('Server speech synthesis is unavailable.');
+    const blob = await response.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    audio.addEventListener('ended', () => URL.revokeObjectURL(audio.src), { once: true });
+    await audio.play();
+  }).catch((error) => {
+    console.warn('[kv-tts]', error instanceof Error ? error.message : 'Speech synthesis failed.');
+  });
   return true;
 }

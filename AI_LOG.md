@@ -42,6 +42,13 @@ This project was built with v0 in a single chat. The chat history holds the full
 - Expanded CI to run evaluation plus safety/privacy tests and data validation.
 - Expanded Terraform to include Log Analytics, Container Apps, PostgreSQL Flexible Server and database resources.
 - Added authentication to the server TTS route, wired photo quality checks to the photo-analysis API, and added S102/S103 demo experts.
+- Audited the repository without rebuilding it and added `AUDIT_REPORT.md` with implemented, needs-update,
+  and missing feature status.
+- Fixed the CI safety pipeline so a failed safety/evaluation Vitest run cannot be masked by the log tee.
+- Added a server-TTS audio fallback for browsers that do not provide the native `speechSynthesis` API.
+- Recorded actual local verification: 26 Vitest tests, 54/54 evaluation questions, 3 Playwright tests,
+  backend/frontend typechecks and the frontend production build passed. Docker and Terraform CLI checks
+  could not run locally in this environment.
 
 ## Verification and known mistakes
 

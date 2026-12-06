@@ -42,7 +42,9 @@ jobs:
             exit 1
           fi
       - name: Safety-critical evaluation
-        run: pnpm exec vitest run eval.test.ts 2>&1 | tee ../tests/reports/safety-critical.log
+        run: |
+          set -o pipefail
+          pnpm exec vitest run eval.test.ts 2>&1 | tee ../tests/reports/safety-critical.log
 
   terraform:
     runs-on: ubuntu-latest

@@ -60,3 +60,10 @@ The check validates:
 
 This check is part of the CI workflow. Findings that require manual or external verification are not converted
 into pass results; they remain explicitly listed above.
+
+## Latest audit status
+
+The bundled synthetic data and 54-case evaluation set passed local validation on 6 December 2026. Docker,
+Terraform, live Gemini, live STT/TTS, live embeddings, and live photo-provider calls were not claimed as
+deployed or executed unless a provider credential and corresponding external service are available. See
+[AUDIT_REPORT.md](AUDIT_REPORT.md) for the repository-wide status.
