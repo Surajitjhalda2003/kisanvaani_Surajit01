@@ -69,15 +69,15 @@ variable "session_secret" {
     condition     = length(var.session_secret) >= 32
     error_message = "Set SESSION_SECRET to at least 32 characters."
   }
+}
 
-  variable "demo_password" {
-    type      = string
-    sensitive = true
+variable "demo_password" {
+  type      = string
+  sensitive = true
 
-    validation {
-      condition     = length(var.demo_password) >= 12
-      error_message = "Set DEMO_PASSWORD to at least 12 characters."
-    }
+  validation {
+    condition     = length(var.demo_password) >= 12
+    error_message = "Set DEMO_PASSWORD to at least 12 characters."
   }
 }
 

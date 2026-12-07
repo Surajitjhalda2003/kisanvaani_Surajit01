@@ -898,12 +898,12 @@ Use measured per-question usage and the configured provider's current published 
 
 ## Terraform
 
-The Terraform example deploys separate web and internal API Container Apps and parameterizes region, environment, web/API image repositories and tag, database, and replica count. Supply `postgres_admin_password` and `session_secret` through protected CI variables or `TF_VAR_...` environment variables; the Container Apps consume them through secret references. Sensitive Terraform values are still stored in state, so use encrypted remote state with restricted access and never commit state or secret values. Network, DNS and certificate resources are deployment-specific.
+The Terraform example deploys separate web and internal API Container Apps and parameterizes region, environment, web/API image repositories and tag, database, and replica count. Supply `postgres_admin_password`, `session_secret`, and `demo_password` through protected CI variables or `TF_VAR_...` environment variables; the Container Apps consume them through secret references. Sensitive Terraform values are still stored in state, so use encrypted remote state with restricted access and never commit state or secret values. Network, DNS and certificate resources are deployment-specific.
 
 ```powershell
 cd terraform
 # Set required TF_VAR_image_repository, TF_VAR_api_image_repository, TF_VAR_postgres_admin_password,
-# and TF_VAR_session_secret securely first.
+# TF_VAR_session_secret, and TF_VAR_demo_password securely first.
 terraform init
 terraform validate
 terraform plan
